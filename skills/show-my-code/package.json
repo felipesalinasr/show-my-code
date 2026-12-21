@@ -1,0 +1,45 @@
+{
+  "name": "show-my-code",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent Skill for any AI agent (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and more): turns any codebase into an interactive map, a 30-60s explainer video, map images and a one-page PDF. Runs 100% locally; your code never leaves your machine.",
+  "keywords": [
+    "agent-skill",
+    "agent-skills",
+    "skill-md",
+    "ai-agent",
+    "claude-code",
+    "codex",
+    "cursor",
+    "github-copilot",
+    "gemini-cli",
+    "codebase-map",
+    "code-visualization",
+    "architecture-diagram",
+    "explainer-video",
+    "local-first",
+    "offline"
+  ],
+  "homepage": "https://github.com/felipesalinasr/show-my-code#readme",
+  "bugs": {
+    "url": "https://github.com/felipesalinasr/show-my-code/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felipesalinasr/show-my-code.git",
+    "directory": "skills/show-my-code"
+  },
+  "license": "MIT",
+  "author": "Felipe Salinas (https://github.com/felipesalinasr)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check": "node scripts/build.mjs --check"
+  },
+  "dependencies": {
+    "gsap": "3.15.1",
+    "playwright": "1.66.1"
+  }
+}

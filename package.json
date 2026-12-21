@@ -1,0 +1,25 @@
+{
+  "name": "show-my-code-repo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Development workspace for Show My Code. The skill itself (SKILL.md, scripts and its runtime dependencies) lives in skills/show-my-code/; this package has no dependencies of its own.",
+  "homepage": "https://github.com/felipesalinasr/show-my-code#readme",
+  "bugs": {
+    "url": "https://github.com/felipesalinasr/show-my-code/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/felipesalinasr/show-my-code.git"
+  },
+  "license": "MIT",
+  "author": "Felipe Salinas (https://github.com/felipesalinasr)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "setup": "bash skills/show-my-code/install.sh --here",
+    "check": "node skills/show-my-code/scripts/build.mjs --check",
+    "test": "node --test test/*.test.mjs"
+  }
+}

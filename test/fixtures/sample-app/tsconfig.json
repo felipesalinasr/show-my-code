@@ -1,0 +1,8 @@
+{
+  // comments and trailing commas, like real tsconfig files
+  "compilerOptions": {
+    "jsx": "preserve",
+    /* path alias */
+    "paths": { "@/*": ["./src/*"] },
+  },
+}

@@ -1,0 +1,94 @@
+/*
+ * Show My Code — design tokens (see docs/DESIGN.md in the repository).
+ * Linear-inspired: near-black base, a 4-step surface ladder, 1px hairlines, one scarce
+ * accent (brand blue), Inter + JetBrains Mono (bundled, inlined by the build — no network).
+ */
+:root {
+  /* Base: the "inverted L" chrome (sidebar + header) and the inset content panel */
+  --smc-chrome: #08090a;
+  --smc-panel: #0d0e10;
+  /* Surface ladder (lift = lighter) */
+  --smc-surface-1: #121315;
+  --smc-surface-2: #17181b;
+  --smc-surface-3: #1c1d21;
+  --smc-surface-4: #232428;
+  /* Hairlines */
+  --smc-hairline: #222327;
+  --smc-hairline-strong: #2e3035;
+  --smc-hairline-tertiary: #3e3f45;
+  --smc-highlight: rgba(255, 255, 255, 0.05);   /* 1px top edge on lifted surfaces */
+  /* Ink */
+  --smc-ink: #f7f8f8;
+  --smc-ink-muted: #d0d6e0;
+  --smc-ink-subtle: #8a8f98;
+  --smc-ink-tertiary: #62666d;
+  /* Accent — brand blue, used ONLY for: primary button, focus ring, selection, active flow */
+  --smc-accent: #0050f0;
+  --smc-accent-hover: #1a62ff;
+  --smc-accent-text: #7ea3ff;
+  --smc-accent-soft: rgba(0, 80, 240, 0.16);
+  --smc-focus: 0 0 0 2px rgba(46, 107, 255, 0.55);
+  /* Semantic */
+  --smc-success: #4cb782;
+  /* Edges */
+  --smc-edge: #34363c;
+  --smc-edge-strong: #6b6f78;
+  /* Type */
+  --smc-font: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --smc-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --smc-features: "cv01", "ss03";              /* Inter: open digits-free alternates, Linear-like */
+  /* Radii */
+  --smc-r-xs: 4px;    /* kbd, tiny chips */
+  --smc-r-sm: 6px;    /* menu rows, small buttons */
+  --smc-r-md: 8px;    /* buttons, inputs */
+  --smc-r-card: 10px; /* node cards */
+  --smc-r-lg: 12px;   /* panels, popovers, inset content panel */
+  --smc-r-xl: 16px;   /* dialogs */
+  --smc-r-pill: 9999px; /* status pills, switches */
+  /* Elevation (dark UIs: ring + soft drop, never glow) */
+  --smc-shadow-pop: 0 0 0 1px var(--smc-hairline-strong), 0 8px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 var(--smc-highlight);
+  --smc-shadow-dialog: 0 0 0 1px var(--smc-hairline-strong), 0 24px 64px rgba(0, 0, 0, 0.6), inset 0 1px 0 var(--smc-highlight);
+  /* Motion */
+  --smc-ease: cubic-bezier(0.2, 0, 0, 1);
+  --smc-fast: 120ms;
+  --smc-med: 200ms;
+}
+
+/* ---- Shared SVG map (shared/render.js) ---- */
+.smc-svg { font-family: var(--smc-font); font-feature-settings: var(--smc-features); }
+.smc-svg .smc-lane { fill: rgba(255, 255, 255, 0.014); stroke: rgba(255, 255, 255, 0.03); }
+.smc-svg .smc-col-label { font: 500 13px var(--smc-font); fill: var(--smc-ink-muted); letter-spacing: -0.05px; }
+.smc-svg .smc-col-count { font: 500 13px var(--smc-font); fill: var(--smc-ink-tertiary); }
+.smc-svg .smc-node-bg { fill: var(--smc-surface-1); stroke: var(--smc-hairline-strong); stroke-width: 1; }
+.smc-svg .smc-node-hl { fill: var(--smc-highlight); }
+.smc-svg .smc-node-icon-bg { stroke-width: 1; }
+.smc-svg .smc-node-label { font: 500 14px var(--smc-font); fill: var(--smc-ink); letter-spacing: -0.1px; }
+.smc-svg .smc-node-sub { font: 400 11px var(--smc-mono); fill: var(--smc-ink-subtle); }
+.smc-svg .smc-edge { fill: none; stroke: var(--smc-edge); stroke-width: 1.25; }
+.smc-svg .smc-edge-label-bg { fill: var(--smc-surface-3); stroke: var(--smc-hairline-strong); }
+.smc-svg .smc-edge-label { font: 500 11px var(--smc-font); fill: var(--smc-ink-muted); }
+
+/* ---- Light theme (print / one-pager / light PNG). Scope: add class "smc-light" to a container or the <svg>. ---- */
+.smc-light {
+  --smc-chrome: #f7f8f9;
+  --smc-panel: #ffffff;
+  --smc-surface-1: #ffffff;
+  --smc-surface-2: #f5f6f8;
+  --smc-surface-3: #eff1f4;
+  --smc-surface-4: #e7e9ed;
+  --smc-hairline: #e7e8ec;
+  --smc-hairline-strong: #dadce1;
+  --smc-hairline-tertiary: #c8cbd2;
+  --smc-highlight: rgba(255, 255, 255, 0);
+  --smc-ink: #0f1012;
+  --smc-ink-muted: #3a3e47;
+  --smc-ink-subtle: #686c75;
+  --smc-ink-tertiary: #9a9ea7;
+  --smc-accent-text: #0050f0;
+  --smc-accent-soft: rgba(0, 80, 240, 0.1);
+  --smc-edge: #c3c6cd;
+  --smc-edge-strong: #7d818b;
+  --smc-shadow-pop: 0 0 0 1px var(--smc-hairline-strong), 0 8px 24px rgba(15, 16, 18, 0.08);
+  --smc-shadow-dialog: 0 0 0 1px var(--smc-hairline-strong), 0 24px 64px rgba(15, 16, 18, 0.14);
+}
+.smc-light .smc-svg .smc-lane, .smc-svg.smc-light .smc-lane { fill: rgba(15, 16, 18, 0.022); stroke: rgba(15, 16, 18, 0.04); }

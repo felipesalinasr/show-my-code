@@ -1,0 +1,30 @@
+# Text files keep LF line endings on every OS. A CRLF checkout would break install.sh under bash.
+* text=auto eol=lf
+*.sh    text eol=lf
+*.mjs   text eol=lf
+*.js    text eol=lf
+*.md    text eol=lf
+*.json  text eol=lf
+*.html  text eol=lf
+*.css   text eol=lf
+*.yml   text eol=lf
+*.yaml  text eol=lf
+*.svg   text eol=lf
+*.txt   text eol=lf
+
+# Media and fonts are binary: no line-ending conversion, no text diffs.
+*.m4a   binary
+*.mp3   binary
+*.mp4   binary
+*.wav   binary
+*.woff2 binary
+*.woff  binary
+*.ttf   binary
+*.gif   binary
+*.jpg   binary
+*.jpeg  binary
+*.png   binary
+*.pdf   binary
+
+# The fake sample app the scanner tests run against: keep it out of GitHub's language stats.
+test/fixtures/** linguist-vendored

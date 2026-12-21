@@ -1,0 +1,50 @@
+name: Feature request
+description: Suggest an idea or an improvement.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. One ground rule shapes every feature: Show My Code runs 100% on the user's machine.
+        No network calls at runtime, no telemetry, no uploads, and no new dependencies without a strong reason.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: Who runs into it, and when?
+      placeholder: When I share the map with my team, I can't...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+      description: Describe the change. Sketches or screenshots help for anything visual.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you've considered
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part does it touch?
+      multiple: true
+      options:
+        - Interactive map (index.html)
+        - Explainer video
+        - One-page PDF
+        - Map images
+        - Scanner / codemap
+        - Install and setup
+        - Support for another AI agent
+        - Docs
+        - Other
+  - type: checkboxes
+    id: local
+    attributes:
+      label: Local-only
+      options:
+        - label: This idea works without sending anything off the user's machine.
+          required: true

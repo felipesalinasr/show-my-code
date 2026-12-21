@@ -1,0 +1,3 @@
+{
+  "crons": [{ "path": "/api/cron/tick?key=not-a-secret", "schedule": "* * * * *" }]
+}

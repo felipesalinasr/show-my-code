@@ -1,0 +1,109 @@
+name: Bug report
+description: Something doesn't install, build or look the way the docs say.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this.
+
+        **Please don't paste secrets, private code or internal URLs.** Trim logs and redact paths if needed.
+        Found a security problem (for example a secret ending up in an output)? Please report it privately instead:
+        https://github.com/felipesalinasr/show-my-code/security/advisories/new
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, and what went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If you can, reproduce it with the bundled example (`examples/snapnote.codemap.json` in the skill folder) or a small public repo.
+      placeholder: |
+        1. mkdir -p out/demo && cp ~/.agents/skills/show-my-code/examples/snapnote.codemap.json out/demo/codemap.json
+        2. node ~/.agents/skills/show-my-code/scripts/build.mjs out/demo
+        3. ...
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of `node scripts/build.mjs --check`
+      description: Run it in the skill folder (for example `~/.agents/skills/show-my-code`, or `skills/show-my-code` in a clone) and paste everything it prints.
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: macOS 15.2 (Apple silicon), Ubuntu 24.04, WSL 2 Ubuntu 22.04...
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Output of `node -v`
+      placeholder: v22.12.0
+    validations:
+      required: true
+  - type: textarea
+    id: ffmpeg
+    attributes:
+      label: Output of `ffmpeg -version`
+      description: The first two lines are enough. Write "not installed" if you don't have ffmpeg.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Which AI agent were you using?
+      options:
+        - Claude Code
+        - OpenAI Codex
+        - Cursor
+        - GitHub Copilot
+        - Gemini CLI
+        - OpenCode
+        - Goose
+        - Amp
+        - Other agent
+        - None (I ran the scripts myself)
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How did you install Show My Code?
+      options:
+        - npx skills add
+        - gh skill install
+        - git clone + ./install.sh
+        - Copied the skills/show-my-code folder + ./install.sh --here
+        - Another skill installer (please say which in the description)
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: sandbox
+    attributes:
+      label: Was SMC_NO_SANDBOX=1 set?
+      options:
+        - "No"
+        - "Yes"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Error output
+      description: The full error message, or the end of the install/build output.
+      render: shell

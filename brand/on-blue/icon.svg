@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" width="100" height="100" viewBox="0 0 100 100">
+<path transform="matrix(1,0,0,-1,0,100)" d="M25 0H75C88.82 0 100 11.18 100 25V75C100 88.82 88.82 100 75 100H25C11.18 100 0 88.82 0 75V25C0 11.18 11.18 0 25 0Z" fill="#ffffff" fill-rule="evenodd"/>
+<path transform="matrix(1,0,0,-1,0,100)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#0050f0" d="M31 68 13 50 31 32"/>
+<path transform="matrix(1,0,0,-1,0,100)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#0050f0" d="M69 68 87 50 69 32"/>
+<path transform="matrix(1,0,0,-1,0,100)" d="M42 63 64 50 42 37Z" fill="#0050f0" fill-rule="evenodd"/>
+<path transform="matrix(1,0,0,-1,0,100)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke="#0050f0" d="M42 63 64 50 42 37Z"/>
+</svg>

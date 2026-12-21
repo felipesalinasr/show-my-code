@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "project": {
+    "name": "Snapnote",
+    "tagline": "Notes that summarize themselves",
+    "summary": "Write notes in the browser; an AI model turns long ones into short summaries you can search later.",
+    "stack": [
+      "Next.js",
+      "Supabase",
+      "OpenAI",
+      "Tailwind"
+    ],
+    "stats": {
+      "files": 142,
+      "lines": 12034,
+      "languages": [
+        {
+          "name": "TypeScript",
+          "share": 0.82
+        },
+        {
+          "name": "CSS",
+          "share": 0.1
+        },
+        {
+          "name": "SQL",
+          "share": 0.08
+        }
+      ]
+    }
+  },
+  "layers": [
+    {
+      "id": "interface",
+      "label": "Interface"
+    },
+    {
+      "id": "server",
+      "label": "Server"
+    },
+    {
+      "id": "data",
+      "label": "Data"
+    },
+    {
+      "id": "external",
+      "label": "Outside services"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "web-app",
+      "label": "Web app",
+      "layer": "interface",
+      "kind": "ui",
+      "summary": "The pages you click around in: note list, editor and search.",
+      "files": [
+        "app/(notes)/page.tsx",
+        "app/(notes)/[id]/page.tsx",
+        "components/"
+      ],
+      "loc": 3200
+    },
+    {
+      "id": "login",
+      "label": "Login screens",
+      "layer": "interface",
+      "kind": "auth",
+      "summary": "Sign up and sign in forms. Hands off to Supabase Auth.",
+      "files": [
+        "app/(auth)/"
+      ],
+      "loc": 640
+    },
+    {
+      "id": "notes-api",
+      "label": "Notes API",
+      "layer": "server",
+      "kind": "api",
+      "summary": "Server routes that create, update, delete and search notes.",
+      "files": [
+        "app/api/notes/route.ts",
+        "app/api/search/route.ts"
+      ],
+      "loc": 1100
+    },
+    {
+      "id": "summarizer",
+      "label": "Summarizer",
+      "layer": "server",
+      "kind": "logic",
+      "summary": "Decides when a note is long enough and asks the AI model for a summary.",
+      "files": [
+        "lib/summarize.ts",
+        "lib/prompts.ts"
+      ],
+      "loc": 420
+    },
+    {
+      "id": "session",
+      "label": "Session check",
+      "layer": "server",
+      "kind": "auth",
+      "summary": "Middleware that makes sure every request belongs to a signed-in user.",
+      "files": [
+        "middleware.ts",
+        "lib/auth.ts"
+      ],
+      "loc": 210
+    },
+    {
+      "id": "jobs",
+      "label": "Nightly jobs",
+      "layer": "server",
+      "kind": "job",
+      "summary": "Re-summarizes edited notes and cleans up deleted ones every night.",
+      "files": [
+        "jobs/resummarize.ts"
+      ],
+      "loc": 180
+    },
+    {
+      "id": "database",
+      "label": "Notes database",
+      "layer": "data",
+      "kind": "data",
+      "summary": "Postgres tables for users, notes and summaries, with row-level security.",
+      "files": [
+        "supabase/migrations/",
+        "lib/db.ts"
+      ],
+      "loc": 860
+    },
+    {
+      "id": "supabase-auth",
+      "label": "Supabase Auth",
+      "layer": "external",
+      "kind": "external",
+      "summary": "Hosted sign-in service that issues the session cookie.",
+      "files": [
+        "lib/supabase.ts"
+      ]
+    },
+    {
+      "id": "openai",
+      "label": "OpenAI",
+      "layer": "external",
+      "kind": "external",
+      "summary": "The AI model that writes the summaries.",
+      "files": [
+        "lib/openai.ts"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "web-app",
+      "to": "notes-api",
+      "label": "saves & loads"
+    },
+    {
+      "from": "login",
+      "to": "supabase-auth",
+      "label": "signs in"
+    },
+    {
+      "from": "web-app",
+      "to": "session"
+    },
+    {
+      "from": "notes-api",
+      "to": "session",
+      "label": "who is this?"
+    },
+    {
+      "from": "notes-api",
+      "to": "database",
+      "label": "reads & writes"
+    },
+    {
+      "from": "notes-api",
+      "to": "summarizer",
+      "label": "long note?"
+    },
+    {
+      "from": "summarizer",
+      "to": "openai",
+      "label": "summarize"
+    },
+    {
+      "from": "summarizer",
+      "to": "database",
+      "label": "stores summary"
+    },
+    {
+      "from": "session",
+      "to": "supabase-auth",
+      "label": "verifies"
+    },
+    {
+      "from": "jobs",
+      "to": "summarizer"
+    },
+    {
+      "from": "jobs",
+      "to": "database"
+    }
+  ],
+  "flows": [
+    {
+      "id": "save-note",
+      "title": "Saving a note",
+      "steps": [
+        {
+          "node": "web-app",
+          "caption": "You hit save in the editor"
+        },
+        {
+          "node": "notes-api",
+          "caption": "The Notes API receives the text"
+        },
+        {
+          "node": "session",
+          "caption": "It checks you are signed in"
+        },
+        {
+          "node": "notes-api",
+          "caption": "Then hands the note on"
+        },
+        {
+          "node": "database",
+          "caption": "The note is stored in Postgres"
+        }
+      ]
+    },
+    {
+      "id": "summarize",
+      "title": "Getting an AI summary",
+      "steps": [
+        {
+          "node": "notes-api",
+          "caption": "A long note arrives"
+        },
+        {
+          "node": "summarizer",
+          "caption": "The summarizer builds a prompt"
+        },
+        {
+          "node": "openai",
+          "caption": "OpenAI writes a 2-line summary"
+        },
+        {
+          "node": "summarizer",
+          "caption": "The summary comes back"
+        },
+        {
+          "node": "database",
+          "caption": "It is saved next to the note"
+        }
+      ]
+    },
+    {
+      "id": "sign-in",
+      "title": "Signing in",
+      "steps": [
+        {
+          "node": "login",
+          "caption": "You enter your email"
+        },
+        {
+          "node": "supabase-auth",
+          "caption": "Supabase checks it and sets a cookie"
+        },
+        {
+          "node": "session",
+          "caption": "Every later request is verified here"
+        }
+      ]
+    }
+  ],
+  "highlights": [
+    "All database access goes through lib/db.ts",
+    "Summaries only run for notes over 300 words",
+    "Row-level security keeps each user's notes private"
+  ]
+}

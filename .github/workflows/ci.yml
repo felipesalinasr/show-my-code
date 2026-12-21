@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: npm test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            no_sandbox: ""
+          - os: ubuntu-latest
+            # Ubuntu 23.10+ (ubuntu-latest is 24.04) restricts unprivileged user namespaces with
+            # AppArmor, so Chromium's sandbox can't start on GitHub's Linux runners. Show My Code
+            # never turns the sandbox off by itself; SMC_NO_SANDBOX=1 is the explicit opt-out.
+            # Rendering stays offline with every request blocked. macOS keeps the sandbox on.
+            no_sandbox: "1"
+    env:
+      SMC_NO_SANDBOX: ${{ matrix.no_sandbox }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          # The skill's runtime dependencies are pinned in its own folder; the repo root has none.
+          cache-dependency-path: skills/show-my-code/package-lock.json
+
+      - name: Install ffmpeg (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+
+      - name: Install ffmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+
+      - name: Check install.sh syntax
+        run: |
+          bash -n install.sh
+          bash -n skills/show-my-code/install.sh
+
+      - name: Install Chromium's system libraries (Linux)
+        if: runner.os == 'Linux'
+        working-directory: skills/show-my-code
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install-deps chromium
+
+      # Through the repository's forwarding install.sh: sets up skills/show-my-code in place
+      # (npm ci --ignore-scripts + chromium-headless-shell + preflight).
+      - name: Set up the skill in place
+        run: bash install.sh --here
+
+      - name: install.sh refuses to overwrite a folder that isn't this skill
+        run: |
+          d="$RUNNER_TEMP/skills/show-my-code"
+          mkdir -p "$d" && echo keep > "$d/notes.txt"
+          if bash install.sh --dir "$RUNNER_TEMP/skills"; then
+            echo "install.sh wrote into a folder that isn't this skill"; exit 1
+          fi
+          test "$(cat "$d/notes.txt")" = keep
+          test "$(ls -A "$d")" = notes.txt
+
+      - name: Installed copy holds only the skill (no tests, docs, CI files or fake secrets)
+        run: |
+          # A fresh HOME, reusing the Chromium that the step above already downloaded.
+          if [ "$RUNNER_OS" = macOS ]; then cache="$HOME/Library/Caches/ms-playwright"; else cache="$HOME/.cache/ms-playwright"; fi
+          export PLAYWRIGHT_BROWSERS_PATH="$cache" HOME="$RUNNER_TEMP/home"
+          mkdir -p "$HOME/.claude"
+          bash install.sh
+          d="$(cd "$HOME/.agents/skills/show-my-code" && pwd -P)"
+          test -f "$d/SKILL.md" && test -d "$d/node_modules/playwright"
+          test "$(cd "$HOME/.claude/skills/show-my-code" && pwd -P)" = "$d"
+          for bad in test docs tools .github brand README.md; do
+            if [ -e "$d/$bad" ]; then echo "installed copy contains $bad"; exit 1; fi
+          done
+          if find "$d" -path "$d/node_modules" -prune -o \( -name '.env*' -o -name '*.pem' -o -name '*.key' -o -name '*.png' \) -print | grep .; then
+            echo "installed copy contains secret-looking files or brand PNGs"; exit 1
+          fi
+
+      - name: Test
+        run: npm test

@@ -1,0 +1,1063 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Show My Code · video</title>
+<!--
+  Show My Code — explainer video ("video as code"): a Linear-launch-style tour of the real
+  app UI. scripts/render-video.mjs fills the /*@@…@@*/ slots (fonts, theme.css, ui.css,
+  gsap, layout.js, render.js, ui.js, codemap JSON) and seeks ONE paused GSAP timeline frame
+  by frame. Discrete UI states (details panel, active journey, ⌘K query…) are "tracks":
+  keyframed states re-applied from scratch on every seek, so any frame can be rendered in
+  any order (parallel workers). No CSS transitions/animations, no Date/Math.random, data
+  text only via textContent.
+-->
+<style>/*@@FONTS@@*/</style>
+<style>/*@@THEME_CSS@@*/</style>
+<style>/*@@UI_CSS@@*/</style>
+<style>
+  html, body { margin: 0; padding: 0; background: #0d0e10; overflow: hidden; }
+  /* GSAP drives every pixel: component transitions/animations must never run. */
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  #stage {
+    position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: hidden; transform-origin: 0 0;
+    background: var(--smc-panel); color: var(--smc-ink);
+    font-family: var(--smc-font); font-feature-settings: var(--smc-features);
+    -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision;
+  }
+  .full { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  #bgrid { opacity: 0; background-image: radial-gradient(circle at center, rgba(255, 255, 255, 0.06) 1.15px, rgba(255, 255, 255, 0) 1.7px); background-size: 32px 32px; }
+
+  /* ---- product window (camera = transform on #world; #win is the app's containing block) ---- */
+  #world { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; }
+  #win { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: hidden; border-radius: 14px;
+    background: var(--smc-chrome); transform: translate(0px, 0px);
+    box-shadow: 0 0 0 1px var(--smc-hairline-strong), 0 40px 120px rgba(0, 0, 0, 0.55), 0 12px 32px rgba(0, 0, 0, 0.35); }
+  #app { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; font-size: 13px; line-height: 1.5; }
+  #cursor { position: absolute; left: 0; top: 0; width: 22px; height: 22px; z-index: 900; pointer-events: none; transform-origin: 0 0; }
+  #cursor svg { display: block; width: 22px; height: 22px; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5)); }
+  #click { position: absolute; left: 0; top: 0; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; z-index: 899;
+    box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55); pointer-events: none; }
+
+  /* ---- type ---- */
+  .display { font-variation-settings: 'opsz' 32; color: var(--smc-ink); }
+  .scene { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; box-sizing: border-box; }
+  .scene.center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 160px; }
+  .scene.left { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 0 160px; }
+  .eyebrow { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 500; line-height: 1.2; letter-spacing: -0.1px; color: var(--smc-ink-subtle); white-space: nowrap; }
+  .eyebrow .v-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--smc-accent); }
+  .center .eyebrow, .hl .eyebrow { justify-content: center; }
+  .avatar { flex: none; width: 96px; height: 96px; box-sizing: border-box; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+    background: var(--smc-surface-4); box-shadow: inset 0 0 0 1px var(--smc-hairline-strong), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    font-size: 46px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; color: var(--smc-ink); font-variation-settings: 'opsz' 32; }
+
+  /* intro / about / numbers (on the canvas, before the product appears) */
+  .intro-inner { display: flex; flex-direction: column; align-items: center; }
+  .name { margin-top: 44px; font-size: 140px; font-weight: 600; line-height: 1.04; letter-spacing: -0.03em; white-space: nowrap; }
+  .name .ch { display: inline-block; }
+  .tagline { margin-top: 26px; font-size: 38px; font-weight: 400; line-height: 1.3; letter-spacing: -0.012em; color: var(--smc-ink-subtle); max-width: 1400px; }
+  .summary { margin-top: 34px; font-size: 62px; font-weight: 600; line-height: 1.14; letter-spacing: -0.025em; max-width: 1540px; }
+  .summary .w { display: inline-block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 52px; max-width: 1600px; }
+  .v-chip { display: flex; align-items: center; gap: 12px; height: 52px; box-sizing: border-box; padding: 0 22px 0 18px; border-radius: 10px;
+    background: var(--smc-surface-1); box-shadow: inset 0 0 0 1px var(--smc-hairline-strong), inset 0 1px 0 var(--smc-highlight);
+    font-size: 24px; font-weight: 500; letter-spacing: -0.01em; color: var(--smc-ink-muted); white-space: nowrap; }
+  .v-chip .v-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+  .stats { display: flex; gap: 120px; margin-top: 42px; }
+  .stat .num { font-size: 136px; font-weight: 600; line-height: 1; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat .v-lbl { margin-top: 18px; font-size: 26px; font-weight: 400; color: var(--smc-ink-subtle); }
+  .lang { margin-top: 84px; width: 1600px; }
+  .langbar { position: relative; width: 1600px; height: 8px; }
+  .langfill { position: absolute; left: 0; top: 0; width: 1600px; height: 8px; display: flex; gap: 4px; }
+  .seg { flex: none; height: 8px; border-radius: 4px; }
+  .v-legend { display: flex; flex-wrap: wrap; gap: 16px 44px; margin-top: 28px; font-size: 24px; font-weight: 500; color: var(--smc-ink-muted); }
+  .v-legend .li { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  .v-legend .v-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+  .v-legend .v-pct { font-weight: 400; color: var(--smc-ink-subtle); font-variant-numeric: tabular-nums; }
+
+  /* Headline band (Linear launch style): eyebrow + Inter Display title, centered above the product. */
+  .hl { position: absolute; left: 160px; top: 80px; width: 1600px; text-align: center; }
+  .hl .v-ttl { margin-top: 16px; font-size: 60px; font-weight: 600; line-height: 1.08; letter-spacing: -0.028em; white-space: nowrap; }
+  .hl .v-ttl .w { display: inline-block; }
+
+  /* Keystroke callout (⌘K): kbd chips scaled up, floating at the bottom of the frame. */
+  .v-keys { position: absolute; left: 0; top: 924px; width: 1920px; display: flex; justify-content: center; gap: 10px; }
+
+  /* outro */
+  .o-lock { position: absolute; left: 160px; top: 676px; width: 1600px; display: flex; justify-content: center; align-items: center; gap: 24px; }
+  .o-lock .avatar { width: 64px; height: 64px; border-radius: 15px; font-size: 32px; }
+  .o-name { font-size: 76px; font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; white-space: nowrap; }
+  .o-cta { position: absolute; left: 160px; top: 800px; width: 1600px; display: flex; justify-content: center; align-items: center; gap: 16px;
+    font-size: 26px; font-weight: 400; color: var(--smc-ink-subtle); white-space: nowrap; }
+  .o-cta .arrow { color: var(--smc-ink-tertiary); }
+  .o-path { font-family: var(--smc-mono); font-size: 24px; color: var(--smc-ink); padding: 9px 14px; border-radius: 10px;
+    background: var(--smc-surface-3); box-shadow: inset 0 0 0 1px var(--smc-hairline-strong), inset 0 1px 0 var(--smc-highlight); }
+  .o-brand { position: absolute; left: 0; top: 924px; width: 1920px; display: flex; justify-content: center; align-items: center; gap: 16px; }
+  .o-brand .made { font-size: 20px; font-weight: 400; color: var(--smc-ink-tertiary); }
+  .o-brand img { height: 38px; width: auto; display: block; }
+
+  /* ---- the real app (shared/ui.css) sized for the window; a page's job, not the kit's ---- */
+  #win .smc-app { width: 1280px; height: 720px; }
+  /* ui.css positions the dialog with vh/vw (viewport units would differ per output size): pin it in px. */
+  #win dialog.cmdk { position: absolute; z-index: 60; top: 128px; left: 320px; width: 640px; margin: 0; }
+  #win .cmdk-list { max-height: 440px; overflow: hidden; }
+  .v-scrim { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; z-index: 55; background: rgba(0, 0, 0, 0.5); display: none; }
+  .v-keys .kbds { transform: scale(2.6); transform-origin: 50% 50%; gap: 4px; }
+</style>
+</head>
+<body class="smc-ui smc-static">
+<div id="stage">
+  <div id="bgrid" class="full"></div>
+  <div id="titles" class="full"></div>
+  <div id="world"><div id="win"><div id="app" class="smc-ui"></div><div id="click"></div><div id="cursor"></div></div></div>
+  <div id="ovl" class="full"></div>
+</div>
+<script type="application/json" id="smc-data">/*@@DATA@@*/</script>
+<script>/*@@GSAP@@*/</script>
+<script>/*@@LAYOUT@@*/</script>
+<script>/*@@RENDER@@*/</script>
+<script>/*@@UI_JS@@*/</script>
+<script>
+(function () {
+  'use strict';
+  var W = 1920, H = 1080, WIN_W = 1280, WIN_H = 720;
+  var SMC = window.SMC = { ready: false, error: null, duration: 0, posterTime: 0, seek: function () {} };
+  function fail(e) { if (!SMC.error) SMC.error = String((e && (e.stack || e.message)) || e); }
+  window.addEventListener('error', function (ev) { if (!SMC.ready) fail(ev.error || ev.message); });
+
+  var DATA;
+  try { DATA = JSON.parse(document.getElementById('smc-data').textContent); } catch (e) { fail(e); return; }
+  var cm = (DATA && DATA.codemap) || {};
+  var OPT = (DATA && DATA.options) || {};
+  var project = cm.project || {};
+
+  var stage = document.getElementById('stage');
+  var titles = document.getElementById('titles');
+  var ovl = document.getElementById('ovl');
+  var bgrid = document.getElementById('bgrid');
+  var world = document.getElementById('world');
+  var win = document.getElementById('win');
+  var appMount = document.getElementById('app');
+  var cursorEl = document.getElementById('cursor');
+  var clickEl = document.getElementById('click');
+
+  (function () {
+    var vw = +OPT.width || W, vh = +OPT.height || H, sc = Math.min(vw / W, vh / H);
+    stage.style.transform = 'translate(' + (vw - W * sc) / 2 + 'px,' + (vh - H * sc) / 2 + 'px) scale(' + sc + ')';
+  })();
+
+  // ---------- helpers ----------
+  function h(tag, cls, parent, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = String(text);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function S(v, max) {
+    v = v == null ? '' : String(v).replace(/\s+/g, ' ').trim();
+    if (max && v.length > max) v = v.slice(0, max - 1).replace(/\s+$/, '') + '\u2026';
+    return v;
+  }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function f2(v) { return Math.round(v * 100) / 100; }
+  function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+  function graphemes(s) {
+    if (window.Intl && Intl.Segmenter) {
+      var out = [], it = new Intl.Segmenter('en', { granularity: 'grapheme' }).segment(s);
+      for (var x of it) out.push(x.segment);
+      return out;
+    }
+    return Array.from(s);
+  }
+  function eyebrow(parent, text) {
+    var e = h('div', 'eyebrow', parent);
+    h('span', 'v-dot', e);
+    h('span', 'txt', e, text);
+    return e;
+  }
+  function avatarTile(parent, name) {
+    var g = graphemes(name.replace(/^[^\p{L}\p{N}]+/u, '') || name)[0] || '?';
+    return h('div', 'avatar', parent, g.toUpperCase());
+  }
+  function fitWidth(el, maxW, minPx) {
+    var px = parseFloat(getComputedStyle(el).fontSize), g = 0;
+    while (el.scrollWidth > maxW + 0.5 && px > minPx && g++ < 80) { px -= 2; el.style.fontSize = px + 'px'; }
+    return px;
+  }
+  function fitHeight(el, maxH, minPx) {
+    var px = parseFloat(getComputedStyle(el).fontSize), g = 0;
+    while (el.offsetHeight > maxH + 0.5 && px > minPx && g++ < 80) { px -= 2; el.style.fontSize = px + 'px'; }
+    return px;
+  }
+  function union(a, b) {
+    if (!a) return b; if (!b) return a;
+    var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y);
+    return { x: x, y: y, w: Math.max(a.x + a.w, b.x + b.w) - x, h: Math.max(a.y + a.h, b.y + b.h) - y };
+  }
+  function pad(b, p) { return { x: b.x - p, y: b.y - p, w: b.w + 2 * p, h: b.h + 2 * p }; }
+  function bb(elm) { var r = elm.getBBox(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }
+  // A camera is {x, y, s}: the point shown at the centre of a viewport (vw x vh) and its scale.
+  // frameFor fits box b into rect R of that viewport.
+  function frameFor(b, R, sMax, vw, vh) {
+    vw = vw || W; vh = vh || H;
+    var s = clamp(Math.min(R.w / b.w, R.h / b.h), 0.05, sMax);
+    return { s: s, x: b.x + b.w / 2 - (R.x + R.w / 2 - vw / 2) / s, y: b.y + b.h / 2 - (R.y + R.h / 2 - vh / 2) / s };
+  }
+  function project2(cam, vw, vh, b) { // box in camera space -> viewport rect {l,t,r,b}
+    return { l: (b.x - cam.x) * cam.s + vw / 2, t: (b.y - cam.y) * cam.s + vh / 2, r: (b.x + b.w - cam.x) * cam.s + vw / 2, b: (b.y + b.h - cam.y) * cam.s + vh / 2 };
+  }
+  function insideZone(r, z) { return r.l >= z.l - 0.5 && r.t >= z.t - 0.5 && r.r <= z.r + 0.5 && r.b <= z.b + 0.5; }
+
+  // ---------- tracks: seek-safe discrete UI state ----------
+  // track(init, apply): apply(state) must rebuild the UI for `state` from scratch.
+  var TRACKS = [], REAL = false;
+  function track(init, apply) { var T = { init: init, apply: apply, keys: [], sig: null }; TRACKS.push(T); return T; }
+  function key(T, t, state) { if (REAL) T.keys.push({ t: t, s: state }); }
+  function applyTracks(now) {
+    for (var i = 0; i < TRACKS.length; i++) {
+      var T = TRACKS[i], s = T.init;
+      for (var j = 0; j < T.keys.length && T.keys[j].t <= now + 1e-6; j++) s = T.keys[j].s;
+      var sig = JSON.stringify(s);
+      if (sig !== T.sig) { T.sig = sig; T.apply(s); }
+    }
+  }
+
+  var start = document.fonts
+    ? Promise.all(['400 13px "Inter"', '600 64px "Inter"', '400 12px "JetBrains Mono"'].map(function (f) { return document.fonts.load(f); }))
+        .then(function () { return document.fonts.ready; })
+    : Promise.resolve();
+  start.then(function () {
+    var imgs = Array.prototype.slice.call(document.images || []);
+    return Promise.all(imgs.map(function (im) { return im.decode ? im.decode().catch(function () {}) : null; }));
+  }).then(function () {
+    build();
+    SMC.ready = true;
+  }).catch(fail);
+
+  // =====================================================================================
+  // build(): the product window is the real app (shared/ui.js = SMCUI, the same builders as
+  // the map page). The video only adds what a page adds: sizing, a camera, a cursor, timing.
+  // =====================================================================================
+  function build() {
+    var el = SMCRender.el;
+    gsap.config({ force3D: false, nullTargetWarn: false });
+    if (!window.SMCUI) throw new Error('shared/ui.js (SMCUI) is missing');
+    SMC.fontsLoaded = !!(document.fonts && document.fonts.check('500 13px "Inter"') && document.fonts.check('400 12px "JetBrains Mono"'));
+
+    var L = SMCLayout.layout(cm);
+    var m = SMCUI.model(cm, L, { mod: '\u2318' });
+    var nodeIds = m.nodeIds;
+    var name = S(project.name, 40) || 'Untitled project';
+    var PAL = SMCLayout.PALETTE;
+
+    // ---- the app frame inside the product window (world space = window CSS px)
+    world.style.transform = 'translate(0px, 0px) scale(1)';
+    var FR = SMCUI.frame(m, { brandIcon: OPT.brandIcon || undefined, zoomPct: '100%' });
+    appMount.appendChild(FR.app);
+    var scrimEl = h('div', 'v-scrim', FR.app);
+    var refs = SMCRender.renderMap(FR.svg, cm, L, { edgeLabels: true });
+    var LAYERS = SMCUI.decorateMap(refs, m);
+    FR.svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+
+    // Window-space geometry (measured with the camera at identity).
+    var stageScale = stage.getBoundingClientRect().width / W;
+    var winRect0 = win.getBoundingClientRect();
+    function rectOf(elm) {
+      if (!elm) return null;
+      var r = elm.getBoundingClientRect();
+      return { x: (r.left - winRect0.left) / stageScale, y: (r.top - winRect0.top) / stageScale, w: r.width / stageScale, h: r.height / stageScale };
+    }
+    var INSET = rectOf(FR.svg);
+    var VPW = INSET.w, VPH = INSET.h;
+
+    // ---- map prep: an inner group per card for the build-in (classes stay on the outer group)
+    var N = {};
+    nodeIds.forEach(function (id) {
+      var r = refs.nodes[id];
+      var inner = el('g', { class: 'smc-node-inner' });
+      while (r.g.firstChild) inner.appendChild(r.g.firstChild);
+      r.g.appendChild(inner);
+      r.glow.setAttribute('filter', 'url(#smc-glow)');   // the one glow allowed on UI: the active ring
+      N[id] = { inner: inner };
+    });
+    var colsNodes = L.columns.map(function () { return []; });
+    nodeIds.forEach(function (id) { var c = L.nodes[id].col; (colsNodes[c] || colsNodes[colsNodes.length - 1]).push(id); });
+    colsNodes.forEach(function (ids) { ids.sort(function (a, b) { return L.nodes[a].row - L.nodes[b].row; }); });
+    var E = refs.edges.map(function (e) {
+      var a = L.nodes[e.from];
+      return { e: e, path: e.path, len: e.path.getTotalLength(), fromCol: a.col, row: a.row, box: bb(e.path) };
+    });
+    var edgeOrder = E.slice().sort(function (p, q) { return p.fromCol - q.fromCol || p.row - q.row || p.e.index - q.e.index; });
+    var mapBox = null;
+    nodeIds.forEach(function (id) { var n = L.nodes[id]; mapBox = union(mapBox, { x: n.x, y: n.y, w: n.w, h: n.h }); });
+    E.forEach(function (x) { mapBox = union(mapBox, x.box); });
+    refs.columns.forEach(function (c) { mapBox = union(mapBox, bb(c.lane || c.label)); });
+    if (!mapBox) mapBox = { x: 0, y: 0, w: L.width, h: L.height };
+    var MAP_FIT = frameFor(pad(mapBox, 24), { x: 0, y: 0, w: VPW, h: VPH }, 1.2, VPW, VPH);
+    var mcam = { x: MAP_FIT.x, y: MAP_FIT.y, s: MAP_FIT.s };
+
+    // The most connected part gets the cursor's first click.
+    var focusId = nodeIds.slice().sort(function (a, b) { return m.neighbors[b].size - m.neighbors[a].size || L.nodes[a].col - L.nodes[b].col; })[0];
+
+    // ---- world camera presets (window CSS px -> stage px)
+    var CAM_FULL = { x: WIN_W / 2, y: WIN_H / 2, s: Math.min(W / WIN_W, H / WIN_H) };   // the app fills the frame
+    var HERO_S = 1.12, HERO_TOP = 230;          // headline band above (80..185); the window ends at y = 1036 (44px clear)
+    var CAM_HERO = { x: WIN_W / 2, y: (H / 2 - HERO_TOP) / HERO_S, s: HERO_S };
+    var CAM_OUTRO = { x: WIN_W / 2, y: (H / 2 - 84) / 0.76, s: 0.76 };
+    var wcam = { x: CAM_HERO.x, y: CAM_HERO.y, s: CAM_HERO.s };
+    var winPos = { y: 0 };
+    var cur = { x: WIN_W * 0.78, y: WIN_H * 0.86, s: 1 };
+    function toStage(c, x, y) { return { x: (x - c.x) * c.s + W / 2, y: (y - c.y) * c.s + H / 2 }; }
+    function mapToWin(mc, x, y) { return { x: INSET.x + (x - mc.x) * mc.s + VPW / 2, y: INSET.y + (y - mc.y) * mc.s + VPH / 2 }; }
+
+    // ---- journeys: the model's flows (same indices as the sidebar rows and the flow bar)
+    var progress = { v: 0 };   // active flow-bar segment, 0..1
+    var flows = m.flows.slice(0, 4).map(function (f, fi) {
+      var F = { fi: fi, steps: f.steps };
+      var hops = m.hops(fi), hopByStep = {}, inFlow = {};
+      F.steps.forEach(function (s) { inFlow[s.node] = 1; });
+      var box = null;
+      Object.keys(inFlow).forEach(function (id) { var n = L.nodes[id]; box = union(box, { x: n.x, y: n.y, w: n.w, h: n.h }); });
+      hops.forEach(function (hp) {
+        var fx = SMCUI.hopFx(m, hp, LAYERS);        // the map page's pulse: accent trail + comet
+        hp.fx = fx; hp.st = { v: 0, last: -1 };
+        hp.box = bb(fx.path);
+        box = union(box, hp.box);
+        hopByStep[hp.step] = hp;
+      });
+      F.hops = hops; F.hopByStep = hopByStep; F.ids = Object.keys(inFlow); F.box = box || mapBox;
+      F.ripples = F.steps.map(function (s) {
+        var rp = SMCUI.ripple(m, s.node, LAYERS.over);   // the map page's arrival ring
+        return rp ? { api: rp, st: { v: 1, last: -1 } } : null;
+      });
+      return F;
+    });
+    var FX = [], RIPPLES = [];
+    flows.forEach(function (F) {
+      F.hops.forEach(function (hp) { FX.push(hp); });
+      F.ripples.forEach(function (r) { if (r) RIPPLES.push(r); });
+    });
+
+    // =========================================================== TITLES (canvas scenes)
+    var tagline = S(project.tagline, 90);
+    var summary = S(project.summary, 220);
+    var stack = (Array.isArray(project.stack) ? project.stack : []).map(function (s) { return S(s, 24); }).filter(Boolean).slice(0, 6);
+    var stats = project.stats || {};
+
+    var sIntro = h('div', 'scene center', titles);
+    var introInner = h('div', 'intro-inner', sIntro);
+    var avatar = avatarTile(introInner, name);
+    var nameEl = h('div', 'name display', introInner);
+    var nameChars = [];
+    graphemes(name).forEach(function (g) {
+      if (/^\s+$/.test(g)) { nameEl.appendChild(document.createTextNode(' ')); return; }
+      nameChars.push(h('span', 'ch', nameEl, g));
+    });
+    var tagEl = tagline ? h('div', 'tagline', introInner, tagline) : null;
+    fitWidth(nameEl, 1600, 64);
+    if (tagEl) fitHeight(tagEl, 110, 28);
+
+    var sAbout = null, abEye, words = [], chips = [];
+    if (summary || stack.length) {
+      sAbout = h('div', 'scene left', titles);
+      abEye = eyebrow(sAbout, 'What it does');
+      if (summary) {
+        var sumEl = h('div', 'summary display', sAbout);
+        summary.split(' ').forEach(function (w, i) {
+          if (i) sumEl.appendChild(document.createTextNode(' '));
+          words.push(h('span', 'w', sumEl, w));
+        });
+        fitHeight(sumEl, 300, 40);
+      }
+      if (stack.length) {
+        var chipsEl = h('div', 'chips', sAbout);
+        stack.forEach(function (s, i) {
+          var c = h('div', 'v-chip', chipsEl);
+          h('span', 'v-dot', c).style.background = PAL[i % PAL.length];
+          h('span', 'ct', c, s);
+          chips.push(c);
+        });
+      }
+    }
+
+    var sNum = null, nuEye, statEls = [], counters = [], langWrap = null, langFill = null, legendItems = [];
+    var statDefs = [];
+    if (isFinite(+stats.files) && +stats.files > 0) statDefs.push({ v: +stats.files, label: +stats.files === 1 ? 'file' : 'files' });
+    if (isFinite(+stats.lines) && +stats.lines > 0) statDefs.push({ v: +stats.lines, label: 'lines of code' });
+    if (statDefs.length && nodeIds.length) statDefs.push({ v: nodeIds.length, label: nodeIds.length === 1 ? 'main part' : 'main parts' });
+    var langs = (Array.isArray(stats.languages) ? stats.languages : [])
+      .filter(function (l) { return l && isFinite(+l.share) && +l.share > 0; })
+      .slice(0, 5).map(function (l) { return { name: S(l.name, 20) || '?', share: +l.share }; });
+    var shareSum = langs.reduce(function (s, l) { return s + l.share; }, 0);
+    if (shareSum > 1.0001) langs.forEach(function (l) { l.share /= shareSum; });
+    else if (langs.length && shareSum < 0.97) langs.push({ name: 'Other', share: 1 - shareSum, other: true });
+    if (statDefs.length || langs.length) {
+      sNum = h('div', 'scene left', titles);
+      nuEye = eyebrow(sNum, 'By the numbers');
+      if (statDefs.length) {
+        var statsEl = h('div', 'stats', sNum);
+        statDefs.forEach(function (d) {
+          var st = h('div', 'stat', statsEl);
+          var num = h('div', 'num display', st, fmt(d.v));
+          num.style.minWidth = num.offsetWidth + 'px';
+          num.textContent = '0';
+          h('div', 'v-lbl', st, d.label);
+          statEls.push(st);
+          counters.push({ el: num, p: { v: 0 }, target: d.v, last: '0' });
+        });
+      }
+      if (langs.length) {
+        langWrap = h('div', 'lang', sNum);
+        var bar = h('div', 'langbar', langWrap);
+        langFill = h('div', 'langfill', bar);
+        var avail = 1600 - 4 * (langs.length - 1);
+        langs.forEach(function (l, i) {
+          var c = l.other ? '#62666d' : PAL[i % PAL.length];   // "Other": --smc-ink-tertiary
+          var seg = h('div', 'seg', langFill);
+          seg.style.width = Math.max(8, avail * l.share) + 'px';
+          seg.style.background = c;
+          var li = h('div', 'li', null);
+          h('span', 'v-dot', li).style.background = c;
+          h('span', 'ln', li, l.name);
+          var pc = Math.round(l.share * 100);
+          h('span', 'v-pct', li, pc < 1 ? '<1%' : pc + '%');
+          legendItems.push(li);
+        });
+        var legend = h('div', 'v-legend', langWrap);
+        legendItems.forEach(function (li) { legend.appendChild(li); });
+      }
+    }
+
+    // ---- headline band
+    function headline(eyebrowText, title) {
+      var box = h('div', 'hl', ovl);
+      var eb = eyebrow(box, eyebrowText);
+      var t = h('div', 'v-ttl display', box);
+      var ws = [];
+      title.split(' ').forEach(function (w, i) {
+        if (i) t.appendChild(document.createTextNode(' '));
+        ws.push(h('span', 'w', t, w));
+      });
+      fitWidth(t, 1600, 36);
+      return { box: box, eb: eb, words: ws };
+    }
+    var HL = {
+      map: headline('How it fits together', 'See how your app fits together'),
+      focus: headline('Parts', 'Click any part to see what it does'),
+      cmdk: headline('Command menu', 'Jump to anything with \u2318K'),
+      notes: m.highlights.length ? headline('Overview', 'Worth knowing about ' + S(m.pname, 28)) : null
+    };
+    var keysEl = h('div', 'v-keys', ovl);
+    keysEl.appendChild(SMCUI.kbds('\u2318 K'));
+
+    // ---- outro lockup
+    var sOut = h('div', 'scene', ovl);
+    var oLock = h('div', 'o-lock', sOut);
+    avatarTile(oLock, name);
+    var oName = h('div', 'o-name display', oLock, name);
+    fitWidth(oName, 1400, 44);
+    var oCta = h('div', 'o-cta', sOut);
+    h('span', null, oCta, 'Explore the interactive map');
+    h('span', 'arrow', oCta, '\u2192');
+    h('span', 'o-path', oCta, '.show-my-code/index.html');
+    var oBrand = h('div', 'o-brand', sOut);
+    h('span', 'made', oBrand, 'Made with');
+    var brandImg = h('img', null, oBrand);   // render-video.mjs always passes the lockup as a data: URI
+    brandImg.alt = 'Show My Code';
+    if (OPT.brandLockup) brandImg.src = OPT.brandLockup;
+
+    // ---- cursor glyph (static markup, no data)
+    (function () {
+      var sv = el('svg', { viewBox: '0 0 22 22' }, cursorEl);
+      el('path', { d: 'M2 1.5 L2 17.2 L6.1 13.4 L8.7 19.6 L11.6 18.4 L9 12.3 L14.6 12.3 Z', fill: '#ffffff', stroke: '#0d0e10', 'stroke-width': 1.3, 'stroke-linejoin': 'round' }, sv);
+    })();
+
+    // =========================================================== UI STATE TRACKS
+    var journeyRows = Array.prototype.slice.call(FR.sidebar.querySelectorAll('.sb-row.journey'));
+    var crumbEl = FR.header.querySelector('#crumb-project') || FR.header.querySelector('.crumb');
+    var zoomPctEl = FR.zoom && FR.zoom.querySelector('.pct');
+    var cmdkEl = null;
+    var T_MAP = track(null, function (s) {
+      SMCUI.applyMapState(refs, m, s ? { hover: s.hover || null, selected: s.selected || null, flow: s.flow || null, dim: true } : {});
+    });
+    var T_DETAILS = track(null, function (s) {
+      if (s) {
+        SMCUI.setDetails(FR.details, s.overview ? SMCUI.detailsOverview(m) : SMCUI.detailsPart(m, s.node));
+        FR.inset.classList.add('dt-open'); FR.details.removeAttribute('inert');
+      } else {
+        // closed = exactly what SMCUI.frame() builds (an empty head/body), whatever was shown before
+        FR.inset.classList.remove('dt-open'); FR.details.setAttribute('inert', '');
+        var dh = document.createElement('div'); dh.className = 'dt-head'; dh.id = 'dt-head';
+        var db = document.createElement('div'); db.className = 'dt-body'; db.id = 'dt-body';
+        SMCUI.setDetails(FR.details, { head: dh, body: db, view: '' });
+        FR.details.removeAttribute('data-view');
+      }
+    });
+    var T_JOURNEY = track(null, function (s) {
+      journeyRows.forEach(function (r) { r.classList.toggle('active', !!s && String(s.fi) === r.getAttribute('data-flow')); });
+      if (s && s.step >= 0) {
+        SMCUI.updateFlowBar(FR.flowbar, m, s.fi, s.step, { playing: true, progress: 0 });
+        FR.inset.classList.add('playing');
+      } else {
+        // hidden = a fresh shell from the kit, so no segment/progress state survives a seek
+        var shell = SMCUI.flowBar(m, null);
+        FR.flowbar.parentNode.replaceChild(shell, FR.flowbar);
+        FR.flowbar = shell;
+        FR.inset.classList.remove('playing');
+      }
+    });
+    var T_CMDK = track(null, function (s) {
+      if (cmdkEl && cmdkEl.parentNode) cmdkEl.parentNode.removeChild(cmdkEl);
+      cmdkEl = null;
+      scrimEl.style.display = s ? 'block' : 'none';
+      if (!s) return;
+      cmdkEl = SMCUI.commandMenu(m, { query: s.query, active: s.active });
+      cmdkEl.setAttribute('open', '');
+      FR.app.appendChild(cmdkEl);
+    });
+    // Simulated pointer hover on chrome rows (the kit styles :hover; a video has no pointer).
+    var T_HOVER = track(null, function (s) {
+      journeyRows.concat(crumbEl ? [crumbEl] : []).forEach(function (r) { r.style.background = ''; r.style.color = ''; });
+      var t = s && (s.journey != null ? journeyRows[s.journey] : s.crumb ? crumbEl : null);
+      if (t) { t.style.background = 'var(--smc-surface-2)'; t.style.color = 'var(--smc-ink)'; }
+    });
+    function measureWith(T, state, fn) {
+      T.apply(state);
+      var r = fn();
+      T.apply(T.init); T.sig = null;
+      return r;
+    }
+    function centerOf(r, dx) { return r ? { x: r.x + (dx == null ? r.w / 2 : dx), y: r.y + r.h / 2 } : { x: WIN_W / 2, y: WIN_H / 2 }; }
+    var journeyRowPts = journeyRows.map(function (r) { var rr = rectOf(r); return rr ? centerOf(rr, Math.min(72, rr.w / 2)) : null; });
+    var crumbPt = centerOf(rectOf(crumbEl));
+
+    // ⌘K query: a word from a part label (first 4 letters) that finds the most parts; the first
+    // part result is the one that gets opened.
+    var CMDK_Q = 'map', CMDK_ID = focusId, bestHits = -1;
+    nodeIds.forEach(function (id) {
+      String(m.label(id)).split(/[^A-Za-z]+/).forEach(function (w) {
+        if (w.length < 3) return;
+        var q = w.slice(0, 4).toLowerCase();
+        var groups = SMCUI.search(m, q, {});
+        var parts = (groups.filter(function (g) { return g[0] === 'Parts'; })[0] || [null, []])[1];
+        if (parts.length > bestHits) { bestHits = parts.length; CMDK_Q = q; CMDK_ID = parts[0] ? parts[0].id : focusId; }
+      });
+    });
+    var CMDK_BOX = measureWith(T_CMDK, { query: CMDK_Q, active: 0 }, function () { return rectOf(cmdkEl); });
+    var DETAILS_BOX = measureWith(T_DETAILS, { node: focusId }, function () { return rectOf(FR.details); });
+    // Worth knowing: the overview panel scrolls (like a user would) until the section is in view.
+    var notesScroll = { v: 0 }, NOTES_SCROLL = 0;
+    var NOTES_BOX = m.highlights.length ? measureWith(T_DETAILS, { overview: true }, function () {
+      var row = FR.details.querySelector('.dt-row.note');
+      var sec = row && row.closest('.dt-sec');
+      var body = FR.details.querySelector('.dt-body');
+      if (sec && body) {
+        var want = rectOf(sec).y - rectOf(body).y - 12;
+        NOTES_SCROLL = Math.max(0, Math.min(want, body.scrollHeight - body.clientHeight));
+        body.scrollTop = NOTES_SCROLL;
+      }
+      var r = rectOf(sec || FR.details);
+      if (body) body.scrollTop = 0;
+      return r;
+    }) : null;
+    var DT_W = DETAILS_BOX && DETAILS_BOX.w > 0 ? DETAILS_BOX.w : 360;
+    T_JOURNEY.apply(flows.length ? { fi: 0, step: 0 } : null);
+    var barR = flows.length ? rectOf(FR.flowbar) : null;
+    T_JOURNEY.apply(null); T_JOURNEY.sig = null;
+
+    // =========================================================== JOURNEY CAMERA (map camera)
+    // During journeys the world camera is CAM_FULL. Rule: while a step plays, its node and
+    // the other end of the hop are fully inside FLOW_R — the frame's 80px safe area, above
+    // the flow bar. Show the whole journey when labels stay readable (>= ~20px on screen);
+    // otherwise follow the hops, keeping as many neighbours as fit, never dropping the hop.
+    var LABEL_PX = parseFloat(getComputedStyle(refs.nodes[nodeIds[0]] ? refs.nodes[nodeIds[0]].label : document.body).fontSize) || 14;
+    var J_CAM = CAM_FULL;
+    var barTopWin = barR ? barR.y : INSET.y + VPH - 72;
+    function stageToVp(sx, sy) { var c = J_CAM; return { x: (sx - W / 2) / c.s + c.x - INSET.x, y: (sy - H / 2) / c.s + c.y - INSET.y }; }
+    var vpA = stageToVp(80, 80), vpB = stageToVp(W - 80, H - 80);
+    var FLOW_R = { x: Math.max(28, vpA.x), y: Math.max(24, vpA.y) };
+    FLOW_R.w = Math.min(VPW - 28, vpB.x) - FLOW_R.x;
+    FLOW_R.h = Math.min(barTopWin - INSET.y - 20, vpB.y) - FLOW_R.y;
+    var CLEAN = { l: FLOW_R.x - 16, t: Math.max(4, FLOW_R.y - 16), r: FLOW_R.x + FLOW_R.w + 16, b: barTopWin - INSET.y - 8 };
+    var R_ZONE = { l: FLOW_R.x, t: FLOW_R.y, r: FLOW_R.x + FLOW_R.w, b: FLOW_R.y + FLOW_R.h };
+    var S_READ = 20 / (LABEL_PX * J_CAM.s), S_FOLLOW_MAX = 1.35;
+    function nodeRect(id, p) { var n = L.nodes[id]; p = p || 0; return { x: n.x - p, y: n.y - p, w: n.w + 2 * p, h: n.h + 2 * p }; }
+    function planFlowCamera(F) {
+      var steps = F.steps, hopByStep = F.hopByStep, flowIds = F.ids;
+      var whole = frameFor(pad(F.box, 24), FLOW_R, 1.4, VPW, VPH);
+      var stepCam = steps.map(function () { return whole; });
+      if (!(whole.s < S_READ && flowIds.length > 1)) return { whole: whole, follow: false, stepCam: stepCam };
+      function cuts(fr) {
+        var n = 0;
+        flowIds.forEach(function (id) {
+          var r = project2(fr, VPW, VPH, nodeRect(id, 6));
+          var visible = r.r > 0 && r.l < VPW && r.b > 0 && r.t < VPH;
+          if (visible && !insideZone(r, CLEAN)) n++;
+        });
+        return n;
+      }
+      function frameSteps(idx, k) {
+        var ids = [], box = null;
+        idx.forEach(function (i) {
+          var st = steps[i];
+          if (!st || !L.nodes[st.node] || ids.indexOf(st.node) >= 0) return;
+          ids.push(st.node);
+          box = union(box, nodeRect(st.node));
+        });
+        if (ids.indexOf(steps[k].node) < 0 || ids.length < 2) return null;
+        idx.forEach(function (i) { if (idx.indexOf(i + 1) >= 0 && hopByStep[i]) box = union(box, hopByStep[i].box); });
+        box = pad(box, 24);
+        var fr = frameFor(box, FLOW_R, S_FOLLOW_MAX, VPW, VPH);
+        var scales = [fr.s];
+        for (var sv = fr.s - 0.04; fr.s >= S_READ && sv >= S_READ - 1e-9; sv -= 0.04) scales.push(sv);
+        var best = fr, bestScore = Infinity;
+        scales.forEach(function (s) {
+          var cx = box.x + box.w / 2 - (FLOW_R.x + FLOW_R.w / 2 - VPW / 2) / s;
+          var cy = box.y + box.h / 2 - (FLOW_R.y + FLOW_R.h / 2 - VPH / 2) / s;
+          var x0 = box.x + box.w - (FLOW_R.x + FLOW_R.w - VPW / 2) / s, x1 = box.x - (FLOW_R.x - VPW / 2) / s;
+          var y0 = box.y + box.h - (FLOW_R.y + FLOW_R.h - VPH / 2) / s, y1 = box.y - (FLOW_R.y - VPH / 2) / s;
+          if (x0 > x1) x0 = x1 = cx;
+          if (y0 > y1) y0 = y1 = cy;
+          for (var i = 0; i <= 12; i++) {
+            for (var j = 0; j <= 8; j++) {
+              var c = { x: x0 + (x1 - x0) * i / 12, y: y0 + (y1 - y0) * j / 8, s: s };
+              var sc = cuts(c) * 1e6 + (fr.s - s) * 2000 + Math.abs(c.x - cx) + Math.abs(c.y - cy);
+              if (sc < bestScore - 1e-9) { best = c; bestScore = sc; }
+            }
+          }
+        });
+        return { x: best.x, y: best.y, s: best.s, ids: ids };
+      }
+      function contains(fr, ids) { return ids.every(function (id) { return insideZone(project2(fr, VPW, VPH, nodeRect(id, 6)), R_ZONE); }); }
+      var curCam = null, last = steps.length - 1;
+      steps.forEach(function (st, k) {
+        // Every candidate holds the step and the other end of its hop; the readable zoom is
+        // preferred, but the hop pair is never given up for it (fallback: the pair, any zoom).
+        var hopOther = k === last ? k - 1 : k + 1;
+        var cands = k === last ? [[k - 2, k - 1, k], [k - 1, k]]
+          : [[k - 1, k, k + 1, k + 2], [k - 1, k, k + 1], [k, k + 1, k + 2], [k, k + 1]];
+        var pick = null;
+        for (var ci = 0; ci < cands.length && !pick; ci++) {
+          var fr = frameSteps(cands[ci], k);
+          if (fr && fr.s >= S_READ) pick = fr;
+        }
+        if (!pick) pick = frameSteps([Math.min(k, hopOther), Math.max(k, hopOther)], k) || whole;
+        if (curCam && pick.ids && contains(curCam, pick.ids) && curCam.s >= Math.min(pick.s, S_READ) - 1e-6) pick = curCam;
+        stepCam[k] = curCam = pick;
+      });
+      return { whole: whole, follow: true, stepCam: stepCam };
+    }
+    flows.forEach(function (F) { var p = planFlowCamera(F); F.cam = p.whole; F.follow = p.follow; F.stepCam = p.stepCam; });
+
+    // Part focus: the part and its neighbours, centred left of the details panel.
+    var READ_MIN = 16.5 / LABEL_PX;   // map zoom x world scale that keeps card labels >= ~16px
+    var FOCUS_MAP = (function () {
+      if (!focusId) return MAP_FIT;
+      var b = nodeRect(focusId), R = { x: 24, y: 24, w: VPW - DT_W - 48, h: VPH - 48 };
+      m.neighbors[focusId].forEach(function (id) { b = union(b, nodeRect(id)); });
+      var fr = frameFor(pad(b, 40), R, 1.15, VPW, VPH), sMin = READ_MIN / 1.86;
+      if (fr.s >= sMin) return fr;
+      // too wide to show every neighbour readably: centre the part itself, neighbours run off the edge
+      return frameFor(pad(nodeRect(focusId), 40), R, sMin, VPW, VPH);
+    })();
+    // A push-in camera on `box` (window px) at scale s that keeps the frame's left edge out of
+    // the sidebar's rows and its top edge out of the header (crops run through the canvas).
+    var SB_W = rectOf(FR.sidebar).w || 240, VH_H = rectOf(FR.header).h || 48;
+    function pushIn(box, s, align) {
+      var vw = W / s, vh = H / s;
+      var x = box.x + box.w / 2, y = box.y + box.h / 2;
+      if (align === 'right') x = WIN_W - vw / 2;
+      var left = x - vw / 2;
+      if (left > 0 && left < SB_W + 6) x += SB_W + 6 - left;
+      var top = y - vh / 2;
+      if (top > 0 && top < VH_H + 4) y += VH_H + 4 - top;
+      if (x + vw / 2 > WIN_W + 10) x = WIN_W + 10 - vw / 2;
+      if (y + vh / 2 > WIN_H + 10) y = WIN_H + 10 - vh / 2;
+      return { x: x, y: y, s: s };
+    }
+    var CMDK_MAP = (function () {
+      if (!L.nodes[CMDK_ID]) return MAP_FIT;
+      var b = nodeRect(CMDK_ID);
+      return { x: b.x + b.w / 2, y: b.y + b.h / 2, s: Math.max(MAP_FIT.s, READ_MIN / HERO_S) };
+    })();
+
+    // =========================================================== INITIAL STATE
+    var set = gsap.set;
+    set(bgrid, { opacity: 0 });
+    set(avatar, { opacity: 0, scale: 0.9, y: 14, transformOrigin: '50% 50%' });
+    set(nameChars, { opacity: 0, y: 46, filter: 'blur(10px)' });
+    if (tagEl) set(tagEl, { opacity: 0, y: 20 });
+    if (sAbout) { set(abEye, { opacity: 0, y: 10 }); set(words, { opacity: 0, y: 28 }); set(chips, { opacity: 0, y: 14, scale: 0.96 }); }
+    if (sNum) {
+      set(nuEye, { opacity: 0, y: 10 }); set(statEls, { opacity: 0, y: 26 });
+      if (langWrap) { set(langWrap, { opacity: 0 }); set(langFill, { clipPath: 'inset(0% 100% 0% 0%)' }); set(legendItems, { opacity: 0, y: 12 }); }
+    }
+    Object.keys(HL).forEach(function (k) { var x = HL[k]; if (!x) return; set(x.eb, { opacity: 0, y: 10 }); set(x.words, { opacity: 0, y: 22 }); });
+    set(keysEl, { opacity: 0, y: 16 });
+    set(win, { opacity: 0 });
+    set(winPos, { y: 140 });
+    set(cursorEl, { opacity: 0 });
+    set(clickEl, { opacity: 0, scale: 0.4 });
+    refs.columns.forEach(function (c) {
+      if (c.lane) set(c.lane, { opacity: 0 });
+      set(c.dot, { scale: 0, transformOrigin: '50% 50%' });
+      set([c.label, c.count], { opacity: 0 });
+    });
+    nodeIds.forEach(function (id) { set(N[id].inner, { opacity: 0, scale: 0.94, y: 10, transformOrigin: '50% 50%' }); });
+    // Edges draw in via presentation attributes, so the kit's CSS (dashed "next" hops, strong
+    // and accent arrows) still wins afterwards.
+    E.forEach(function (x) {
+      x.path.setAttribute('marker-end', 'none');
+      x.path.setAttribute('stroke-dasharray', x.len + ' ' + (x.len + 10));
+      x.path.setAttribute('stroke-dashoffset', x.len);
+    });
+    FX.forEach(function (hp) { set(hp.fx.g, { opacity: 0 }); });
+    set(FR.details, { x: DT_W });
+    set(oLock, { opacity: 0, y: 22 });
+    set(oCta, { opacity: 0, y: 14 });
+    set(oBrand, { opacity: 0, y: 10 });
+
+    // =========================================================== TIMELINE
+    var K = { soft: 1, step: 1 }, HOLDS = { soft: 0, step: 0 };
+    var flowChecks = [];
+    function hold(x, kind) { kind = kind || 'soft'; HOLDS[kind] += x; return x * K[kind]; }
+    function camTo(tl, c, at, d, ease) { tl.to(wcam, { x: c.x, y: c.y, s: c.s, duration: d, ease: ease || 'expo.inOut' }, at); }
+    function mapTo(tl, c, at, d, ease) { tl.to(mcam, { x: c.x, y: c.y, s: c.s, duration: d, ease: ease || 'expo.inOut' }, at); }
+    function hlIn(tl, x, at) { tl.to(x.eb, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, at); tl.to(x.words, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.045 }, at + 0.08); }
+    function hlOut(tl, x, at) { tl.to([x.eb].concat(x.words), { opacity: 0, y: -14, duration: 0.4, ease: 'power2.in', stagger: 0.01 }, at); }
+    function moveCursor(tl, p, at, d) {
+      tl.to(cur, { x: p.x, duration: d, ease: 'power2.inOut' }, at);
+      tl.to(cur, { y: p.y, duration: d, ease: 'power3.inOut' }, at);
+    }
+    function clickAt(tl, p, at) {
+      tl.to(cur, { s: 0.86, duration: 0.09, ease: 'power2.out' }, at);
+      tl.to(cur, { s: 1, duration: 0.18, ease: 'power2.out' }, at + 0.09);
+      tl.set(clickEl, { left: p.x, top: p.y }, at);
+      tl.to(clickEl, { opacity: 1, scale: 0.4, duration: 0.01 }, at);
+      tl.to(clickEl, { opacity: 0, scale: 1.4, duration: 0.5, ease: 'power2.out' }, at + 0.01);
+    }
+    function nodeWinPt(id, mc) { var n = L.nodes[id]; return mapToWin(mc, n.x + n.w * 0.42, n.y + n.h * 0.55); }
+    function slideDetails(tl, open, at) {
+      if (open) tl.fromTo(FR.details, { x: DT_W }, { x: 0, duration: 0.45, ease: 'expo.out', immediateRender: false }, at);
+      else tl.to(FR.details, { x: DT_W, duration: 0.4, ease: 'power2.in' }, at);
+    }
+
+    function sceneIntro(tl, t) {
+      tl.to(bgrid, { opacity: 1, duration: 1.4, ease: 'power2.out' }, t);
+      tl.to(avatar, { opacity: 1, scale: 1, y: 0, duration: 0.9, ease: 'expo.out' }, t + 0.15);
+      var n = nameChars.length, st = Math.min(0.045, 0.55 / Math.max(1, n));
+      tl.to(nameChars, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1.0, ease: 'expo.out', stagger: st }, t + 0.35);
+      var tt = t + 0.35 + st * n + 0.3;
+      if (tagEl) tl.to(tagEl, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, tt);
+      t = tt + 0.6 + hold(1.1);
+      tl.to(introInner, { opacity: 0, y: -28, duration: 0.5, ease: 'power2.in' }, t);
+      return t + 0.4;
+    }
+    function sceneAbout(tl, t) {
+      if (!sAbout) return t;
+      tl.to(abEye, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, t);
+      var nw = words.length, st = Math.min(0.055, 1.0 / Math.max(1, nw));
+      if (nw) tl.to(words, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out', stagger: st }, t + 0.15);
+      var tc = t + 0.15 + st * nw + (nw ? 0.25 : 0);
+      if (chips.length) tl.to(chips, { opacity: 1, y: 0, scale: 1, duration: 0.6, ease: 'power3.out', stagger: 0.06 }, tc);
+      t = tc + 0.06 * chips.length + 0.5 + hold(clamp(nw * 0.11, 1.3, 3.0));
+      tl.to(sAbout, { opacity: 0, y: -26, duration: 0.45, ease: 'power2.in' }, t);
+      return t + 0.35;
+    }
+    function sceneNumbers(tl, t) {
+      if (!sNum) return t;
+      tl.to(nuEye, { opacity: 1, y: 0, duration: 0.6, ease: 'power3.out' }, t);
+      if (statEls.length) tl.to(statEls, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.1 }, t + 0.1);
+      counters.forEach(function (c, i) { tl.to(c.p, { v: c.target, duration: 1.4, ease: 'expo.out' }, t + 0.15 + i * 0.1); });
+      if (langWrap) {
+        tl.to(langWrap, { opacity: 1, duration: 0.4, ease: 'power2.out' }, t + 0.45);
+        tl.to(langFill, { clipPath: 'inset(0% 0% 0% 0%)', duration: 1.0, ease: 'power3.inOut' }, t + 0.5);
+        tl.to(legendItems, { opacity: 1, y: 0, duration: 0.5, ease: 'power3.out', stagger: 0.08 }, t + 0.85);
+      }
+      t = t + 1.6 + hold(0.7);
+      tl.to(sNum, { opacity: 0, y: -26, duration: 0.45, ease: 'power2.in' }, t);
+      return t + 0.35;
+    }
+
+    // Product reveal: headline, the window rises, the map builds inside the panel.
+    function sceneMap(tl, t) {
+      var t0 = t;
+      hlIn(tl, HL.map, t);
+      tl.to(win, { opacity: 1, duration: 0.7, ease: 'power2.out' }, t + 0.1);
+      tl.to(winPos, { y: 0, duration: 1.1, ease: 'expo.out' }, t + 0.1);
+      refs.columns.forEach(function (c, i) {
+        var at = t + 0.55 + i * 0.1;
+        if (c.lane) tl.to(c.lane, { opacity: 1, duration: 0.6, ease: 'power2.out' }, at);
+        tl.to(c.dot, { scale: 1, duration: 0.45, ease: 'back.out(2)' }, at + 0.08);
+        tl.to([c.label, c.count], { opacity: 1, duration: 0.45, ease: 'power2.out' }, at + 0.12);
+      });
+      var tn = t + 0.8, colStep = 0.22, end = tn;
+      colsNodes.forEach(function (ids, ci) {
+        if (!ids.length) return;
+        tl.to(ids.map(function (id) { return N[id].inner; }), { opacity: 1, scale: 1, y: 0, duration: 0.65, ease: 'expo.out', stagger: 0.06 }, tn + ci * colStep);
+        end = Math.max(end, tn + ci * colStep + 0.06 * (ids.length - 1) + 0.65);
+      });
+      edgeOrder.forEach(function (x, i) {
+        var at = tn + x.fromCol * colStep + 0.35 + Math.min(i * 0.04, 0.9), d = 0.7;
+        tl.to(x.path, { attr: { 'stroke-dashoffset': 0 }, duration: d, ease: 'power2.inOut' }, at);
+        tl.set(x.path, { attr: { 'marker-end': 'url(#smc-arrow)' } }, at + d - 0.04);
+        end = Math.max(end, at + d);
+      });
+      return Math.max(end, t0 + 2.2) + 0.2 + hold(0.9);
+    }
+
+    // Part focus: the cursor hovers the most connected part, clicks, the details panel opens.
+    function sceneFocus(tl, t) {
+      if (!focusId) return t;
+      hlOut(tl, HL.map, t);
+      hlIn(tl, HL.focus, t + 0.35);
+      tl.set(cur, { x: WIN_W * 0.78, y: WIN_H * 0.86 }, t);
+      tl.to(cursorEl, { opacity: 1, duration: 0.3, ease: 'power2.out' }, t + 0.3);
+      var target = nodeWinPt(focusId, MAP_FIT);
+      moveCursor(tl, target, t + 0.4, 1.0);
+      var th = t + 1.35;
+      key(T_MAP, th, { hover: focusId });
+      var tc = th + 0.6;
+      clickAt(tl, target, tc);
+      key(T_MAP, tc + 0.05, { selected: focusId });
+      key(T_DETAILS, tc + 0.05, { node: focusId });
+      slideDetails(tl, true, tc + 0.05);
+      mapTo(tl, FOCUS_MAP, tc + 0.1, 0.9);
+      var after = nodeWinPt(focusId, FOCUS_MAP);
+      moveCursor(tl, { x: after.x + 28, y: after.y + 36 }, tc + 0.1, 0.9);
+      // push in until the panel reads comfortably at 1080p
+      var tp = tc + 1.0;
+      hlOut(tl, HL.focus, tp);
+      var PS = 1.86;
+      camTo(tl, { s: PS, x: WIN_W - W / (2 * PS), y: H / (2 * PS) }, tp, 1.3);
+      tl.to(cursorEl, { opacity: 0, duration: 0.3 }, tp + 0.6);
+      return tp + 1.3 + hold(2.2);
+    }
+
+    // Journeys: the sidebar row becomes active and the flow bar plays the steps.
+    function sceneFlow(tl, t, F, i) {
+      var first = i === 0;
+      if (first) {
+        key(T_DETAILS, t + 0.45, null);
+        slideDetails(tl, false, t);
+        key(T_MAP, t + 0.2, null);
+        camTo(tl, J_CAM, t, 1.2);
+      }
+      var jp = first ? journeyRowPts[F.fi] : null;
+      if (jp) {
+        tl.to(cursorEl, { opacity: 1, duration: 0.25 }, t + 0.2);
+        moveCursor(tl, jp, t + 0.25, 0.9);
+        var tcl = t + 1.2;
+        key(T_HOVER, tcl - 0.25, { journey: F.fi });
+        clickAt(tl, jp, tcl);
+        key(T_HOVER, tcl + 0.1, null);
+        tl.to(cursorEl, { opacity: 0, duration: 0.35 }, tcl + 0.45);
+        t = tcl + 0.05;
+      } else {
+        key(T_HOVER, t, { journey: F.fi });
+        key(T_HOVER, t + 0.3, null);
+        t = t + 0.3;
+      }
+      key(T_JOURNEY, t, { fi: F.fi, step: 0 });
+      key(T_MAP, t, { flow: { fi: F.fi, step: 0, arrived: false } });
+      var cam0 = F.stepCam[0] || F.cam, camNow = cam0;
+      mapTo(tl, cam0, t - 0.1, 1.0);
+      var ts = t + 0.75, last = F.steps.length - 1;
+      var real = tl !== NOOP;
+      function need(a, b, idx) {
+        if (!real || b <= a) return;
+        var ids = idx.map(function (k) { return F.steps[k] && F.steps[k].node; }).filter(function (id, k, arr) { return N[id] && arr.indexOf(id) === k; });
+        if (ids.length) flowChecks.push({ flow: F.fi, t0: a, t1: b, ids: ids });
+      }
+      F.steps.forEach(function (st, si) {
+        var dwell = si === last ? hold(1.1, 'step') : hold(0.72, 'step');
+        var target = F.stepCam[si] || camNow, mv = 0;
+        if (si > 0 && target !== camNow) {
+          mv = Math.min(0.8, dwell);
+          mapTo(tl, target, ts, mv, 'power2.inOut');
+          camNow = target;
+        }
+        need(ts, ts + mv, [si]);
+        // arrival: the step is active (accent ring), the caption updates, the ring ripples
+        key(T_MAP, ts, { flow: { fi: F.fi, step: si, arrived: true } });
+        if (si > 0) key(T_JOURNEY, ts, { fi: F.fi, step: si });
+        var rp = F.ripples[si];
+        if (rp) { tl.set(rp.st, { v: 0 }, ts); tl.to(rp.st, { v: 1, duration: 0.8, ease: 'power2.out' }, ts); }
+        tl.set(progress, { v: 0 }, ts);
+        if (si === last && F.follow) {
+          // hold the last hop (readable) — the next journey glides straight from here
+          need(ts + mv, ts + mv + dwell + 0.75, [si - 1, si]);
+          ts += 0.75;
+        } else {
+          need(ts + mv, ts + dwell, si === last ? [si - 1, si] : [si, si + 1]);
+        }
+        var hp = si < last ? F.hopByStep[si] : null, d = hp ? 0.62 : 0;
+        tl.to(progress, { v: 1, duration: dwell + d, ease: 'none' }, ts);
+        ts += dwell;
+        if (si < last) {
+          if (hp) {
+            need(ts, ts + d, [si, si + 1]);
+            key(T_MAP, ts, { flow: { fi: F.fi, step: si + 1, arrived: false } });
+            tl.set(hp.fx.g, { opacity: 1 }, ts);
+            tl.to(hp.st, { v: 1, duration: d, ease: 'power2.inOut' }, ts);
+            tl.to(hp.fx.g, { opacity: 0, duration: 0.25, ease: 'power2.out' }, ts + d - 0.02);
+            ts += d;
+          } else ts += 0.25;
+        }
+      });
+      // end of the journey: trails retract, the bar closes
+      key(T_JOURNEY, ts + 0.1, i === flows.length - 1 ? null : { fi: F.fi, step: -1 });
+      key(T_MAP, ts + 0.15, null);
+      F.hops.forEach(function (hp) { tl.set(hp.st, { v: 0 }, ts + 0.15); });
+      return ts + 0.35;
+    }
+
+    // ⌘K: the command menu opens, a query from the data is typed, a part is opened.
+    function sceneCmdk(tl, t) {
+      hlIn(tl, HL.cmdk, t + 0.3);
+      camTo(tl, CAM_HERO, t, 1.2);
+      mapTo(tl, MAP_FIT, t, 1.2);
+      var to = t + 0.9;
+      tl.to(keysEl, { opacity: 1, y: 0, duration: 0.3, ease: 'power3.out' }, to - 0.6);
+      tl.to(keysEl, { opacity: 0, y: 8, duration: 0.2, ease: 'power2.in' }, to - 0.12);
+      key(T_CMDK, to, { query: '', active: 0 });
+      for (var c = 1; c <= CMDK_Q.length; c++) key(T_CMDK, to + 0.35 + c * 0.11, { query: CMDK_Q.slice(0, c), active: 0 });
+      var tq = to + 0.35 + CMDK_Q.length * 0.11;
+      // the headline leaves before the window rises into its band
+      hlOut(tl, HL.cmdk, tq + 0.15);
+      camTo(tl, pushIn(CMDK_BOX, 1.95), tq + 0.3, 1.1);
+      key(T_CMDK, tq + 1.2, { query: CMDK_Q, active: 1 });
+      key(T_CMDK, tq + 1.5, { query: CMDK_Q, active: 0 });
+      var tsel = tq + 1.85 + hold(0.6);
+      key(T_CMDK, tsel, null);
+      key(T_MAP, tsel + 0.02, { selected: CMDK_ID });
+      mapTo(tl, CMDK_MAP, tsel, 0.9);
+      key(T_MAP, tsel + 1.3, null);
+      camTo(tl, CAM_HERO, tsel, 1.0);
+      return tsel + 1.0;
+    }
+
+    // Worth knowing: the project overview in the details panel (the real UI).
+    function sceneNotes(tl, t) {
+      if (!HL.notes || !NOTES_BOX) return t;
+      hlIn(tl, HL.notes, t + 0.25);
+      mapTo(tl, MAP_FIT, t, 0.9);
+      tl.to(cursorEl, { opacity: 1, duration: 0.25 }, t + 0.1);
+      moveCursor(tl, crumbPt, t + 0.15, 0.8);
+      var tc = t + 1.0;
+      key(T_HOVER, tc - 0.2, { crumb: true });
+      clickAt(tl, crumbPt, tc);
+      key(T_HOVER, tc + 0.15, null);
+      key(T_DETAILS, tc + 0.05, { overview: true });
+      slideDetails(tl, true, tc + 0.05);
+      tl.set(notesScroll, { v: 0 }, tc + 0.05);
+      tl.to(notesScroll, { v: NOTES_SCROLL, duration: 0.9, ease: 'power2.inOut' }, tc + 0.55);
+      tl.to(cursorEl, { opacity: 0, duration: 0.3 }, tc + 0.5);
+      hlOut(tl, HL.notes, tc + 0.45);
+      camTo(tl, pushIn(pad(NOTES_BOX, 16), clamp(Math.min((W - 320) / (NOTES_BOX.w + 32), (H - 160) / (NOTES_BOX.h + 32)), 1.6, 2.1)), tc + 0.8, 1.2);
+      return tc + 1.8 + hold(0.8 + m.highlights.length * 0.7);
+    }
+
+    function sceneOutro(tl, t) {
+      key(T_DETAILS, t + 0.5, null);
+      slideDetails(tl, false, t);
+      camTo(tl, CAM_OUTRO, t, 1.4);
+      mapTo(tl, MAP_FIT, t, 1.2);
+      tl.to(oLock, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out' }, t + 0.7);
+      tl.to(oCta, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, t + 0.95);
+      tl.to(oBrand, { opacity: 1, y: 0, duration: 0.8, ease: 'power3.out' }, t + 1.2);
+      return t + 2.0 + hold(2.0);
+    }
+
+    // Scene start times, exposed as SMC.markers (music syncs its drop to markers.map + 0.55s).
+    var MARK = {};
+    function buildAll(tl) {
+      REAL = tl !== NOOP;
+      var t = 0;
+      MARK = { intro: 0, flows: [] };
+      t = sceneIntro(tl, t);
+      MARK.about = t; t = sceneAbout(tl, t);
+      MARK.numbers = t; t = sceneNumbers(tl, t);
+      MARK.map = t; t = sceneMap(tl, t);
+      MARK.focus = t; t = sceneFocus(tl, t);
+      flows.forEach(function (F, i) { MARK.flows.push(t); t = sceneFlow(tl, t, F, i); });
+      MARK.cmdk = t; t = sceneCmdk(tl, t);
+      MARK.highlights = t; t = sceneNotes(tl, t);
+      MARK.outro = t; t = sceneOutro(tl, t);
+      MARK.end = t;
+      return t;
+    }
+
+    var NOOP = {}; ['to', 'fromTo', 'set', 'add', 'call'].forEach(function (k) { NOOP[k] = function () { return NOOP; }; });
+    var T1 = buildAll(NOOP), Hs = HOLDS.soft, Hst = HOLDS.step;
+    if (T1 < 30) {
+      var kk = 1 + (30.5 - T1) / Math.max(Hs + Hst, 0.001);
+      K = { soft: kk, step: kk };
+    } else if (T1 > 60) {
+      var over = T1 - 59.5;
+      if (over <= 0.5 * Hs) K = { soft: 1 - over / Math.max(Hs, 0.001), step: 1 };
+      else K = { soft: 0.5, step: Math.max(0.05, 1 - (over - 0.5 * Hs) / Math.max(Hst, 0.001)) };
+    }
+    HOLDS = { soft: 0, step: 0 };
+    TRACKS.forEach(function (Tr) { Tr.keys = []; });
+    var tl = gsap.timeline({ paused: true });
+    var T = buildAll(tl);
+    tl.set({}, {}, T);
+    TRACKS.forEach(function (Tr) { Tr.keys.sort(function (a, b) { return a.t - b.t; }); });
+    var SCALE = T > 60 ? T / 59.5 : (T < 30 ? T / 30.5 : 1);
+    var DUR = T / SCALE;
+
+    tl.progress(1, true);
+    tl.progress(0, true);
+
+    function applyDerived(now) {
+      applyTracks(now);
+      world.style.transform = 'translate(' + f2(W / 2 - wcam.x * wcam.s) + 'px,' + f2(H / 2 - wcam.y * wcam.s) + 'px) scale(' + Math.round(wcam.s * 10000) / 10000 + ')';
+      win.style.transform = 'translate(0px,' + f2(winPos.y) + 'px)';
+      // map camera (SVG viewBox) + the inset's dot grid and zoom readout, like the map page
+      var vw = VPW / mcam.s, vh = VPH / mcam.s, x0 = mcam.x - vw / 2, y0 = mcam.y - vh / 2;
+      FR.svg.setAttribute('viewBox', f2(x0) + ' ' + f2(y0) + ' ' + f2(vw) + ' ' + f2(vh));
+      var pitch = 24 * mcam.s;
+      FR.grid.style.backgroundSize = f2(pitch) + 'px ' + f2(pitch) + 'px';
+      FR.grid.style.backgroundPosition = f2(((-x0 * mcam.s) % pitch + pitch) % pitch) + 'px ' + f2(((-y0 * mcam.s) % pitch + pitch) % pitch) + 'px';
+      if (zoomPctEl) zoomPctEl.textContent = Math.round(mcam.s * 100) + '%';
+      cursorEl.style.transform = 'translate(' + f2(cur.x) + 'px,' + f2(cur.y) + 'px) scale(' + f2(cur.s) + ')';
+      if (!FR.flowbar.hidden && T_JOURNEY.sig !== 'null') {
+        var js = JSON.parse(T_JOURNEY.sig);
+        if (js && js.step >= 0) SMCUI.flowProgress(FR.flowbar, js.step, progress.v);
+      }
+      if (T_DETAILS.sig && T_DETAILS.sig.indexOf('overview') >= 0) {
+        var body = FR.details.querySelector('.dt-body');
+        if (body) body.scrollTop = Math.round(notesScroll.v);
+      }
+      for (var i = 0; i < counters.length; i++) {
+        var c = counters[i], txt = fmt(c.p.v);
+        if (txt !== c.last) { c.el.textContent = txt; c.last = txt; }
+      }
+      for (var j = 0; j < FX.length; j++) { var hp = FX[j]; if (hp.st.v !== hp.st.last) { hp.st.last = hp.st.v; hp.fx.set(hp.st.v); } }
+      for (var k = 0; k < RIPPLES.length; k++) { var rp = RIPPLES[k]; if (rp.st.v !== rp.st.last) { rp.st.last = rp.st.v; rp.api.set(rp.st.v); } }
+    }
+
+    SMC.duration = DUR;
+    SMC.posterTime = Math.max(0, DUR - 0.1);
+    SMC.markers = (function () {
+      var mk = {}, r3 = function (v) { return Math.round((v / SCALE) * 1000) / 1000; };
+      Object.keys(MARK).forEach(function (k) { mk[k] = Array.isArray(MARK[k]) ? MARK[k].map(r3) : r3(MARK[k]); });
+      return mk;
+    })();
+    SMC.flowChecks = flowChecks.map(function (c) { return { flow: c.flow, t0: c.t0 / SCALE, t1: c.t1 / SCALE, ids: c.ids }; });
+    SMC.captionTop = toStage(J_CAM, 0, barTopWin).y;
+    SMC.seek = function (sec) {
+      var now = clamp(+sec || 0, 0, DUR) * SCALE;
+      tl.time(now, true);
+      applyDerived(now);
+      return true;
+    };
+    SMC.seek(0);
+  }
+})();
+</script>
+</body>
+</html>

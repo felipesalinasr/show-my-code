@@ -1,0 +1,25 @@
+# Dependencies: the skill's runtime packages are installed in skills/show-my-code/node_modules
+# (npm run setup); the pattern covers any other node_modules too.
+node_modules/
+skills/show-my-code/node_modules/
+
+# Generated output: the skill's per-repo folder, local scratch builds, rendered videos
+.show-my-code/
+out/
+*.mp4
+
+# Secrets: never commit real credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+# ...except the fake ones the tests use on purpose (they hold no real secrets)
+!test/fixtures/**/.env
+!test/fixtures/**/.env.*
+!test/fixtures/**/*.pem
+!test/fixtures/**/*.key
+
+# OS and editor clutter
+.DS_Store
+npm-debug.log*

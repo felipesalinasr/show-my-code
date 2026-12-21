@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-{{NONCE}}'; style-src 'nonce-{{NONCE}}'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<title>Codebase one-pager</title>
+<style nonce="{{NONCE}}">
+/*{{FONTS_CSS}}*/
+/*{{THEME_CSS}}*/
+/*{{UI_CSS}}*/
+
+/* ── Show My Code · one-pager: PRINT LAYOUT ONLY (see docs/DESIGN.md in the repository) ──
+   Every component (chips, stat band, section headers, layer heads, part rows, journeys, notes, brand
+   mark) comes from shared/ui.js + shared/ui.css. This file owns the page grid, the columns, the map
+   frame and the density ladder, and sizes components only through --doc-* custom properties. */
+@page { size: 8.5in 11in; margin: 0; }
+html, body { margin: 0; padding: 0; width: 816px; height: 1056px; overflow: hidden; background: #fff; }
+body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+.page {
+  --gap: 24px;         /* between sections */
+  --gap-x: 0px;        /* leftover space shared out after the fit */
+  --col-gap: 32px;     /* two-column parts */
+  --cv-pad: 14px;      /* map frame, top and bottom */
+  --top: 20px;         /* title block to body */
+  --ov: 16px;          /* summary + stack to the stat band */
+  --grp: 6px;          /* extra space after a layer group */
+  position: relative; width: 816px; height: 1056px; overflow: hidden;
+  display: flex; flex-direction: column; padding: 40px 48px 24px;
+  background: #fff; color: var(--smc-ink);
+  font: 400 var(--doc-small)/var(--doc-lh) var(--smc-font);
+}
+
+/* Title block */
+.hd { display: flex; align-items: center; gap: 16px; flex: none; }
+.av {
+  width: 40px; height: 40px; flex: none; border-radius: 10px; display: grid; place-items: center;
+  background: var(--smc-surface-3); border: 1px solid var(--smc-hairline-strong);
+  font: 600 18px/1 var(--smc-font); font-variation-settings: "opsz" 32; color: var(--smc-ink);
+}
+.hd-main { flex: 1 1 auto; min-width: 0; }
+.name { margin: 0; font: 600 28px/32px var(--smc-font); font-variation-settings: "opsz" 32; letter-spacing: -0.02em; color: var(--smc-ink); white-space: nowrap; }
+.name.wrap { white-space: normal; overflow-wrap: anywhere; }
+.tagline { margin: 2px 0 0; font: 400 14px/20px var(--smc-font); color: var(--smc-ink-subtle); text-wrap: balance; overflow-wrap: anywhere; }
+.hd-meta { flex: none; align-self: flex-start; padding-top: 2px; text-align: right; font: 500 12px/16px var(--smc-font); color: var(--smc-ink-muted); white-space: nowrap; }
+.hd-meta .date { margin-top: 4px; font-weight: 400; color: var(--smc-ink-subtle); }
+
+/* Body: sections stacked on the density gap */
+.main { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; margin-top: var(--top); }
+.flow { display: flex; flex-direction: column; gap: calc(var(--gap) + var(--gap-x)); }
+.ov-chips { margin-top: 8px; }
+.overview > :first-child { margin-top: 0; }
+.ov-band { margin-top: var(--ov); }
+.cols { display: flex; gap: var(--col-gap); align-items: flex-start; }
+.col { flex: 1 1 0; min-width: 0; }
+.col > .end { margin-bottom: var(--grp); }
+.page .cols > .col > :last-child { padding-bottom: 0; margin-bottom: 0; }   /* no trailing row space at a column's end */
+.journeys { display: grid; grid-template-columns: repeat(var(--jcols, 2), minmax(0, 1fr)); column-gap: var(--jgap, 32px); row-gap: calc(var(--doc-item) + 6px); align-items: start; }
+.notes { grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); }
+
+/* Map frame */
+.canvas {
+  display: flex; justify-content: center; align-items: center;
+  padding: var(--cv-pad) 12px; border: 1px solid var(--smc-hairline); border-radius: 12px; background: #fbfbfc;
+}
+#map { display: block; flex: none; }
+
+/* Footer */
+.foot {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--smc-hairline);
+  font: 500 10.5px/14px var(--smc-font); color: var(--smc-ink-subtle); white-space: nowrap;
+}
+.made-with { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.made-with b { font-weight: 500; color: var(--smc-ink-muted); }
+.made-with .sep { color: var(--smc-ink-tertiary); }
+.foot .out { font: 400 10px/14px var(--smc-mono); color: var(--smc-ink-subtle); }
+</style>
+</head>
+<body class="smc-ui smc-light smc-static">
+<div class="page smc-doc smc-light" id="page">
+  <header class="hd">
+    <div class="av" id="av" aria-hidden="true"></div>
+    <div class="hd-main"><h1 class="name" id="name"></h1><p class="tagline" id="tagline"></p></div>
+    <div class="hd-meta"><div>Codebase one-pager</div><div class="date tnum" id="date"></div></div>
+  </header>
+  <main class="main" id="main"><div class="flow" id="flow"></div></main>
+  <footer class="foot">
+    <div class="made-with" id="made"><b>Made with Show My Code</b><span class="sep">·</span><span>Generated locally, nothing uploaded</span></div>
+    <div class="out" id="out"></div>
+  </footer>
+</div>
+<script type="application/json" id="smc-data">{{DATA_JSON}}</script>
+<script nonce="{{NONCE}}">/*{{SHARED_JS}}*/</script>
+<script nonce="{{NONCE}}">
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+
+  // Density levels in order of preference; the fit loop takes the first one that fits.
+  // Levers: spacing and type size first; journeys keep their captions as long as possible, and
+  // once they collapse to chain lines, spacing can relax again. A normal map always fills the
+  // frame width; `map` only caps a tall map (two crowded layers, see MAP_FULL_MAX).
+  var LEVELS = [
+    { lead: 16, body: 13.5, small: 12.5, mono: 11.5, meta: 12, lh: 1.5, gap: 32, sh: 14, item: 14, cv: 20, map: 360, chain: false },
+    { lead: 15.5, body: 13, small: 12, mono: 11, meta: 11.5, lh: 1.5, gap: 28, sh: 12, item: 12, cv: 16, map: 340, chain: false },
+    { lead: 15, body: 12.5, small: 11.5, mono: 10.5, meta: 11, lh: 1.45, gap: 24, sh: 12, item: 10, cv: 14, map: 300, chain: false },
+    { lead: 14.5, body: 12, small: 11, mono: 10, meta: 10.5, lh: 1.45, gap: 20, sh: 10, item: 10, cv: 12, map: 260, chain: false },
+    { lead: 14, body: 11.5, small: 10.5, mono: 9.5, meta: 10, lh: 1.4, gap: 20, sh: 10, item: 8, cv: 12, map: 230, chain: false },
+    { lead: 13.5, body: 11.5, small: 10.5, mono: 9.5, meta: 10, lh: 1.4, gap: 16, sh: 8, item: 8, cv: 10, map: 200, chain: false },
+    { lead: 13, body: 11, small: 10, mono: 9, meta: 9.5, lh: 1.4, gap: 16, sh: 8, item: 6, cv: 10, map: 180, chain: false },
+    { lead: 13, body: 11, small: 10, mono: 9, meta: 9.5, lh: 1.35, gap: 12, sh: 8, item: 6, cv: 8, map: 160, chain: false },
+    { lead: 12.5, body: 10.5, small: 9.5, mono: 8.5, meta: 9, lh: 1.35, gap: 12, sh: 8, item: 4, cv: 8, map: 150, chain: false },
+    { lead: 12.5, body: 10.5, small: 9.5, mono: 8.5, meta: 9, lh: 1.3, gap: 12, sh: 6, item: 4, cv: 6, map: 140, chain: false, tight: true },
+    { lead: 13, body: 11, small: 10, mono: 9, meta: 9.5, lh: 1.4, gap: 16, sh: 8, item: 6, cv: 10, map: 190, chain: true },
+    { lead: 13, body: 11, small: 10, mono: 9, meta: 9.5, lh: 1.35, gap: 12, sh: 8, item: 6, cv: 8, map: 165, chain: true },
+    { lead: 12.5, body: 10.5, small: 9.5, mono: 8.5, meta: 9, lh: 1.35, gap: 12, sh: 8, item: 4, cv: 8, map: 150, chain: true },
+    { lead: 12.5, body: 10.5, small: 9.5, mono: 8.5, meta: 9, lh: 1.3, gap: 12, sh: 6, item: 4, cv: 6, map: 140, chain: true, tight: true }
+  ];
+  var MONO_ADVANCE = 0.6;   // JetBrains Mono: every glyph is 600/1000 em wide
+  var MAP_CARD_GAP = 84;    // layout units between neighbouring columns' cards on the page
+  var MAP_FULL_MAX = 300;   // a map this tall (px) or less always fills the frame width
+  var UI = window.SMCUI, h = UI.h;
+
+  function $(id) { return document.getElementById(id); }
+  function str(v) { return v == null ? '' : String(v); }
+  // The shared layout spaces columns for a wide screen (up to 208 units between cards). For a
+  // page, pull neighbouring columns to `gap` units apart with a piecewise-linear x-remap: card
+  // regions (plus the 26 units skip-column edges run past a card) shift as a block, and only the
+  // space between them is squeezed. Edge paths are absolute M/L/C "x,y" pairs, so every point
+  // maps exactly; anything else leaves the layout untouched.
+  function compactColumns(L, gap) {
+    var cols = (L.columns || []).slice().sort(function (p, q) { return p.x - q.x; });
+    var n = cols.length, W = L.nodeW, RUN = 26;
+    if (n < 2 || !(W > 0)) return L;
+    if (!L.edges.every(function (e) { return /^[MLC0-9.,\s-]*$/.test(e.d || ''); })) return L;
+    var a = [], b = [], k = [], sh = [0];
+    cols.forEach(function (c, i) { a[i] = c.x - RUN; b[i] = c.x + W + RUN; });
+    var want = Math.max(8, gap - 2 * RUN);
+    for (var i = 0; i < n - 1; i++) {
+      var g = a[i + 1] - b[i];
+      var g2 = g > want ? want : g;
+      k[i] = g > 0 ? g2 / g : 1;
+      sh[i + 1] = sh[i] + (g - g2);
+    }
+    if (!(sh[n - 1] > 0.5)) return L;
+    function f(x) {
+      for (var j = 0; j < n; j++) {
+        if (x <= b[j]) return x - sh[j];
+        if (j < n - 1 && x < a[j + 1]) return b[j] - sh[j] + (x - b[j]) * k[j];
+      }
+      return x - sh[n - 1];
+    }
+    var r1 = function (v) { return Math.round(v * 10) / 10; };
+    L.columns.forEach(function (c) { c.x = f(c.x); c.cx = c.x + W / 2; });
+    Object.keys(L.nodes).forEach(function (id) { var nd = L.nodes[id]; nd.x = f(nd.x); nd.cx = nd.x + nd.w / 2; });
+    L.edges.forEach(function (e) {
+      e.d = e.d.replace(/(-?\d*\.?\d+),(-?\d*\.?\d+)/g, function (mm, x, y) { return r1(f(Number(x))) + ',' + y; });
+      if (e.mid) e.mid.x = f(e.mid.x);
+    });
+    L.width = L.width - sh[n - 1];
+    return L;
+  }
+
+  function outerH(el) {
+    var cs = getComputedStyle(el);
+    return el.getBoundingClientRect().height + (parseFloat(cs.marginTop) || 0) + (parseFloat(cs.marginBottom) || 0);
+  }
+
+  // Two balanced columns, filled in reading order (down the left, then down the right).
+  // units: [{ els: [..], group: key }]; a group's header travels with its first part, so it is
+  // never left alone at the bottom. When the split lands inside a group, that group's header is
+  // repeated at the top of the right column so every part keeps its layer.
+  function makeBalancer(cols, units, opts) {
+    var a = cols.children[0], b = cols.children[1];
+    return function balance() {
+      a.textContent = ''; b.textContent = '';
+      units.forEach(function (u) { u.els.forEach(function (e) { a.appendChild(e); }); });
+      var hs = units.map(function (u) { return u.els.reduce(function (s, e) { return s + outerH(e); }, 0); });
+      var total = hs.reduce(function (s, x) { return s + x; }, 0);
+      var best = null, acc = 0;
+      for (var i = 1; i < units.length; i++) {
+        acc += hs[i - 1];
+        var u = units[i];
+        var cont = u.group != null && units[i - 1].group === u.group;
+        var extra = cont ? (opts.headH ? opts.headH() : 0) : 0;
+        var cost = Math.max(acc, total - acc + extra) + (cont ? 6 : 0);
+        if (!best || cost < best.cost - 0.01) best = { i: i, cost: cost, cont: cont };
+      }
+      if (!best) return;
+      var tail = [];
+      for (var j = best.i; j < units.length; j++) tail = tail.concat(units[j].els);
+      if (best.cont && opts.repeatHead) b.appendChild(opts.repeatHead(units[best.i].group));
+      tail.forEach(function (e) { b.appendChild(e); });
+    };
+  }
+
+  async function main() {
+    try { await document.fonts.load('600 28px Inter'); await document.fonts.load('400 11px "JetBrains Mono"'); } catch (e) { /* system fonts */ }
+    await document.fonts.ready;
+
+    var data = JSON.parse($('smc-data').textContent);
+    var cm = (data && data.codemap) || {};
+    var meta = (data && data.meta) || {};
+    var isObj = function (v) { return v && typeof v === 'object' && !Array.isArray(v); };
+    var arr = function (v) { return (Array.isArray(v) ? v : []).filter(isObj); };
+    var P = isObj(cm.project) ? cm.project : {};
+    var safe = {
+      version: cm.version, project: P, layers: arr(cm.layers), nodes: arr(cm.nodes), edges: arr(cm.edges),
+      flows: arr(cm.flows).slice(0, 4).map(function (f) { return { id: f.id, title: f.title, steps: arr(f.steps).slice(0, 8) }; }),
+      highlights: Array.isArray(cm.highlights) ? cm.highlights : []
+    };
+
+    // Layout (columns pulled closer for the page) + the kit's derived model.
+    var L = compactColumns(SMCLayout.layout(safe, { theme: 'light' }), MAP_CARD_GAP);
+    var m = UI.model(safe, L);
+
+    // ── Title block ──
+    document.title = m.pname + ' \u00b7 Codebase one-pager';
+    $('av').textContent = m.initial;
+    $('name').textContent = m.pname;
+    var tagline = str(P.tagline).trim();
+    if (tagline) $('tagline').textContent = tagline; else $('tagline').remove();
+    $('date').textContent = str(meta.date);
+    $('out').textContent = str(meta.outPath);
+    $('made').insertBefore(UI.brandMark(14), $('made').firstChild);
+    var flow = $('flow');
+
+    // ── Overview: summary, stack chips, stat band ──
+    var overview = h('section', 'overview');
+    var summary = str(P.summary).trim();
+    if (summary) overview.appendChild(h('p', 'dt-p lead', summary));
+    var stack = (Array.isArray(P.stack) ? P.stack : []).slice(0, 8);
+    var wrap = function (cls, el) { var w = h('div', cls); w.appendChild(el); return w; };
+    if (stack.some(function (x) { return str(x).trim(); })) overview.appendChild(wrap('ov-chips', UI.chips(stack)));
+    overview.appendChild(wrap('ov-band', UI.statBand(m, { mono: true })));
+    flow.appendChild(overview);
+
+    // ── Map: shared renderer, light theme, cropped to its lanes, in a print frame ──
+    var mapSec = UI.section('How it fits together');
+    var canvas = h('div', 'canvas');
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('id', 'map');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Map of ' + m.pname);
+    canvas.appendChild(svg);
+    mapSec.appendChild(canvas);
+    flow.appendChild(mapSec);
+    var refs = SMCRender.renderMap(svg, safe, L, { theme: 'light', edgeLabels: false });
+    var bb = refs.root.getBBox(), pad = 4;
+    var vb = [bb.x - pad, bb.y - pad, bb.width + 2 * pad, bb.height + 2 * pad];
+    svg.setAttribute('viewBox', vb.map(function (v) { return Math.round(v * 10) / 10; }).join(' '));
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+    var aspect = vb[2] / vb[3];
+
+    // ── Parts: kit layer heads + part rows, grouped by layer in map order, two balanced columns ──
+    var partsSec = UI.section('Parts', m.nodeIds.length);
+    var partCols = h('div', 'cols parts');
+    partCols.appendChild(h('div', 'col'));
+    partCols.appendChild(h('div', 'col'));
+    var partUnits = [], pathEls = [], groupSize = {};
+    L.columns.forEach(function (c) {
+      var ids = m.nodeIds.filter(function (id) { return L.nodes[id].col === c.index; })
+        .sort(function (a, b) { return L.nodes[a].row - L.nodes[b].row; });
+      groupSize[c.index] = ids.length;
+      ids.forEach(function (id, i) {
+        var row = UI.partRow(m, id, { tag: 'div', path: true, summary: true, iconSize: 13 });
+        if (i === ids.length - 1) row.classList.add('end');
+        var p = row.querySelector('.path');
+        if (p) pathEls.push(p);
+        partUnits.push({ els: i === 0 ? [UI.layerHead(c, ids.length), row] : [row], group: c.index });
+      });
+    });
+    var balanceParts = makeBalancer(partCols, partUnits, {
+      headH: function () { var x = partCols.querySelector('.sb-group'); return x ? outerH(x) : 22; },
+      repeatHead: function (ci) { return UI.layerHead(L.columns[ci], groupSize[ci]); }
+    });
+    partsSec.appendChild(partCols);
+    flow.appendChild(partsSec);
+
+    // ── Journeys: kit journeys (numbered steps, chain-line fallback); 1–3 side by side, 4 as 2×2 ──
+    var flowGrid = null;
+    if (m.flows.length) {
+      var jSec = UI.section('Journeys', m.flows.length);
+      flowGrid = h('div', 'journeys');
+      var nj = m.flows.length;
+      flowGrid.style.setProperty('--jcols', String(nj === 4 ? 2 : nj));
+      flowGrid.style.setProperty('--jgap', (nj === 3 ? 24 : 32) + 'px');
+      m.flows.forEach(function (f, fi) { flowGrid.appendChild(UI.journey(m, fi)); });
+      jSec.appendChild(flowGrid);
+      flow.appendChild(jSec);
+    }
+
+    // ── Worth knowing: kit note rows ──
+    if (m.highlights.length) {
+      var nSec = UI.section('Worth knowing');
+      var notes = h('ul', 'dt-rows notes');
+      notes.style.setProperty('--cols', String(m.highlights.length));
+      m.highlights.forEach(function (t) { notes.appendChild(UI.noteRow(t, { iconSize: 14 })); });
+      nSec.appendChild(notes);
+      flow.appendChild(nSec);
+    }
+
+    // ── Fit: measure in the page and step density down until everything fits on one page ──
+    var page = $('page'), mainEl = $('main');
+    var mapH = 0, mapNat = 0, curLevel = null, zoomNow = 1;
+    function innerW() { return canvas.getBoundingClientRect().width - 2 - 24; }   // borders + 12px side padding
+    function sizeMap(capH) {
+      mapNat = innerW() / aspect;
+      if (mapNat <= MAP_FULL_MAX) capH = mapNat;
+      mapH = Math.max(48, Math.min(mapNat, capH));
+      svg.style.width = (mapH * aspect).toFixed(2) + 'px';
+      svg.style.height = mapH.toFixed(2) + 'px';
+    }
+    // File paths share the label line: keep the useful end ("…/notes/route.ts") when space is short.
+    function fitPaths(fontPx) {
+      var cw = MONO_ADVANCE * fontPx * zoomNow;   // visual px, like getBoundingClientRect
+      pathEls.forEach(function (el) { el.textContent = ''; });
+      var widths = pathEls.map(function (el) { return el.getBoundingClientRect().width; });
+      pathEls.forEach(function (el, i) {
+        var full = el.getAttribute('data-full') || '';
+        var n = Math.floor((widths[i] + 0.25) / cw);
+        var out = '';
+        if (full.length <= n) out = full;
+        else if (n >= 8) {
+          var tail = full.slice(full.length - (n - 1));
+          var slash = tail.indexOf('/');
+          if (slash > 0 && slash < tail.length - 2) tail = tail.slice(slash);
+          out = '\u2026' + tail;
+        }
+        el.textContent = out;
+        // Non-ASCII glyphs can be wider than the mono advance: trim until it really fits.
+        for (var g = 0; g < 64 && out.length > 1 && el.scrollWidth > el.clientWidth + 0.5; g++) {
+          out = out.length > 2 ? '\u2026' + out.slice(2) : '';
+          el.textContent = out;
+        }
+      });
+    }
+    function apply(lv) {
+      var s = page.style;
+      s.setProperty('--doc-lead', lv.lead + 'px');
+      s.setProperty('--doc-body', lv.body + 'px');
+      s.setProperty('--doc-small', lv.small + 'px');
+      s.setProperty('--doc-mono', lv.mono + 'px');
+      s.setProperty('--doc-meta', lv.meta + 'px');
+      s.setProperty('--doc-lh', String(lv.lh));
+      s.setProperty('--doc-sh', lv.sh + 'px');
+      s.setProperty('--doc-item', lv.item + 'px');
+      s.setProperty('--gap', lv.gap + 'px');
+      s.setProperty('--cv-pad', lv.cv + 'px');
+      s.setProperty('--top', (lv.tight ? 16 : 20) + 'px');
+      s.setProperty('--ov', (lv.tight ? 12 : 16) + 'px');
+      s.setProperty('--grp', (lv.tight ? 4 : 6) + 'px');
+      if (flowGrid) flowGrid.classList.toggle('as-chain', !!lv.chain);
+      sizeMap(lv.map);
+      fitPaths(lv.mono);     // items sit in a column already; both columns have the same width
+      balanceParts();
+      curLevel = lv;
+    }
+    function used() { return flow.getBoundingClientRect().height; }
+    function avail() { return mainEl.getBoundingClientRect().height; }
+    function fits() { return used() <= avail() - 0.5; }
+
+    // Project name: shrink from 28px to 22px before letting it wrap.
+    var nameEl = $('name');
+    for (var fsz = 28; nameEl.scrollWidth > nameEl.clientWidth + 0.5 && fsz > 22; fsz--) nameEl.style.fontSize = (fsz - 1) + 'px';
+    if (nameEl.scrollWidth > nameEl.clientWidth + 0.5) nameEl.classList.add('wrap');
+
+    balanceParts();          // attach the part items once so the first level can measure them
+    var level = -1, trace = [];
+    for (var i = 0; i < LEVELS.length; i++) {
+      apply(LEVELS[i]);
+      trace.push(Math.round(used() - avail()));
+      if (fits()) { level = i; break; }
+    }
+    var zoom = 1;
+    if (level < 0) {
+      // Last step (only with every string near its schema limit): scale the text sections
+      // uniformly. The map keeps its full width so its cards stay as legible as they can be.
+      level = LEVELS.length - 1;
+      var lo = 0.5, hi = 1;
+      var textSecs = Array.prototype.filter.call(flow.children, function (el) { return el !== mapSec; });
+      var setZoom = function (z) {
+        zoomNow = z;
+        textSecs.forEach(function (el) { el.style.zoom = String(z); });
+        fitPaths(curLevel.mono);
+        balanceParts();
+      };
+      for (var k = 0; k < 14; k++) {
+        var mid = (lo + hi) / 2;
+        setZoom(mid);
+        if (fits()) lo = mid; else hi = mid;
+      }
+      zoom = Math.floor(lo * 1000) / 1000;
+      setZoom(zoom);
+    }
+
+    // Share out what is left, so short reports stay balanced: the map grows (up to full width),
+    // then the canvas breathes, then the section gaps open up evenly.
+    var nGaps = Math.max(1, flow.children.length - 1);
+    function tryStep(doIt, undo) { doIt(); if (!fits()) undo(); }
+    if (zoom === 1) {
+      var left = avail() - used();
+      if (left > 1 && mapH < mapNat - 0.5) {
+        var prevH = mapH;
+        tryStep(function () { sizeMap(mapH + Math.min(left - 1, mapNat - mapH)); }, function () { sizeMap(prevH); });
+      }
+      left = avail() - used();
+      var cvPad = curLevel.cv;
+      if (left > 4) {
+        var addCv = Math.min(32, Math.floor(left / 2 / (nGaps + 1)));
+        tryStep(function () { page.style.setProperty('--cv-pad', (cvPad + addCv) + 'px'); }, function () { page.style.setProperty('--cv-pad', cvPad + 'px'); });
+      }
+      left = avail() - used();
+      if (left > 2) {
+        var addGap = Math.min(24, Math.floor((left - 1) / nGaps));
+        tryStep(function () { page.style.setProperty('--gap-x', addGap + 'px'); }, function () { page.style.setProperty('--gap-x', '0px'); });
+      }
+    }
+
+    // Metrics for tests and the build log.
+    var mr = mainEl.getBoundingClientRect();
+    var secs = Array.prototype.map.call(flow.children, function (el) { var r = el.getBoundingClientRect(); return { top: r.top - mr.top, bottom: r.bottom - mr.top }; });
+    var gaps = [];
+    for (var g = 1; g < secs.length; g++) gaps.push(Math.round((secs[g].top - secs[g - 1].bottom) * 10) / 10);
+    var sr = svg.getBoundingClientRect();
+    // Card label size on the page: nominal (the CSS size) and smallest (after fitText shrinks a long one).
+    var labelSizes = Array.prototype.map.call(svg.querySelectorAll('.smc-node-label'), function (t) { return parseFloat(getComputedStyle(t).fontSize) || 0; });
+    var labelUnits = labelSizes.length ? Math.max.apply(null, labelSizes) : 0;
+    var labelMin = labelSizes.length ? Math.min.apply(null, labelSizes) : 0;
+    var unitPx = sr.width / vb[2];
+    window.__fit = {
+      level: level, levels: LEVELS.length, zoom: zoom, fits: fits(), overflowByLevel: trace,
+      used: Math.round(used() * 10) / 10, avail: Math.round(avail() * 10) / 10,
+      bottomGap: Math.round((avail() - used()) * 10) / 10, gaps: gaps,
+      map: {
+        width: Math.round(sr.width * 10) / 10, height: Math.round(sr.height * 10) / 10,
+        innerWidth: Math.round(innerW() * 10) / 10, natural: Math.round(mapNat * 10) / 10,
+        labelPx: Math.round(labelUnits * unitPx * 100) / 100, labelPt: Math.round(labelUnits * unitPx * 0.75 * 100) / 100,
+        minLabelPt: Math.round(labelMin * unitPx * 0.75 * 100) / 100
+      },
+      chained: !!(flowGrid && flowGrid.classList.contains('as-chain')),
+      truncatedPaths: pathEls.filter(function (el) { return el.textContent !== (el.getAttribute('data-full') || ''); }).length
+    };
+    window.__ready = true;
+  }
+
+  main().catch(function (e) { window.__error = String((e && e.stack) || e); });
+})();
+</script>
+</body>
+</html>
