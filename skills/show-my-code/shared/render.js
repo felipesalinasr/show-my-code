@@ -175,6 +175,9 @@
       label.textContent = truncate(data.label || id, 26);
       var sub = el('text', { class: 'smc-node-sub', x: tx0, y: n.h / 2 + 14 }, g);
       sub.textContent = subLabel(data);
+      // Remember the full text and the fit budget, so refit() can redo it once web fonts apply.
+      label.setAttribute('data-full', label.textContent); label.setAttribute('data-fit', [n.w - tx0 - 12, 13, 0].join(','));
+      sub.setAttribute('data-full', sub.textContent); sub.setAttribute('data-fit', [n.w - tx0 - 12, 10, 1].join(','));
       if (opts.fit !== false) { fitText(label, n.w - tx0 - 12, 13, false); fitText(sub, n.w - tx0 - 12, 10, true); }
       nodes[id] = { g: g, bg: bg, icon: iconG, label: label, sub: sub, glow: glow };
     });
@@ -188,5 +191,22 @@
     };
   }
 
-  root.SMCRender = { renderMap: renderMap, ICONS: ICONS, el: el, hexA: hexA, truncate: truncate, fitText: fitText };
+  // Re-fit every card label from its full text. Measuring before web fonts apply uses a
+  // fallback font with different widths, so pages call this once document.fonts settles.
+  function refit(refs) {
+    if (!refs || !refs.nodes) return;
+    Object.keys(refs.nodes).forEach(function (id) {
+      var r = refs.nodes[id];
+      [r.label, r.sub].forEach(function (t) {
+        if (!t || !t.hasAttribute('data-full')) return;
+        var f = String(t.getAttribute('data-fit') || '').split(',').map(Number);
+        if (!(f[0] > 0)) return;
+        t.style.fontSize = '';
+        t.textContent = t.getAttribute('data-full');
+        fitText(t, f[0], f[1], f[2] === 1);
+      });
+    });
+  }
+
+  root.SMCRender = { renderMap: renderMap, refit: refit, ICONS: ICONS, el: el, hexA: hexA, truncate: truncate, fitText: fitText };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

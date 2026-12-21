@@ -486,6 +486,13 @@ body { background: var(--smc-chrome); overflow: hidden; overscroll-behavior: non
     wireMap();
     fit(false);
     render();
+    // Card labels were measured with whatever font was usable at boot. Once the bundled
+    // fonts are applied (or finish loading later), measure and trim them again.
+    if (document.fonts) {
+      var refitCards = function () { SMCRender.refit(refs); };
+      if (document.fonts.ready) document.fonts.ready.then(refitCards, function () {});
+      if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refitCards);
+    }
     if (!RM() && rootG.animate) {
       rootG.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'cubic-bezier(.2,0,0,1)' });
       nodeIds.forEach(function (id) {

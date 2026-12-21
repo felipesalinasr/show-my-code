@@ -485,8 +485,7 @@ describe('map page in headless Chromium (file://)', () => {
     await page.keyboard.down('Control');
     await page.mouse.wheel(0, -120);
     await page.keyboard.up('Control');
-    await page.waitForTimeout(80);
-    assert.ok(parseInt(await text(page, '#z-pct'), 10) > parseInt(k0, 10), 'pinch / ctrl+wheel zooms');
+    await page.waitForFunction((k) => parseInt(document.querySelector('#z-pct').textContent, 10) > parseInt(k, 10), k0, { timeout: 5000 }); // pinch / ctrl+wheel zooms
     const tf = () => page.getAttribute('.smc-root', 'transform');
     const before0 = await tf();
     await page.mouse.move(820, 720);
@@ -773,15 +772,12 @@ describe('map page in headless Chromium (file://)', () => {
     }
     assert.ok(id, 'map parts are reachable with Tab');
     await page.keyboard.press('Enter');
-    await page.waitForTimeout(80);
-    assert.ok(await page.isVisible('#details'));
+    await page.waitForSelector('#details', { state: 'visible', timeout: 5000 });
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(80);
-    assert.ok(!(await page.isVisible('#details')));
+    await page.waitForSelector('#details', { state: 'hidden', timeout: 5000 });
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-node-id')), id, 'focus returns to the part');
     await page.keyboard.press(']');
-    await page.waitForTimeout(80);
-    assert.ok(await page.isVisible('#details'), '] opens the overview');
+    await page.waitForSelector('#details', { state: 'visible', timeout: 5000 }); // '] opens the overview'
     assert.equal(await text(page, '#dt-title'), 'Overview');
     await page.keyboard.press(']');
     await page.keyboard.press('[');
