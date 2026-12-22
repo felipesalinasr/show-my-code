@@ -7,7 +7,7 @@
 
 [![CI](https://github.com/felipesalinasr/show-my-code/actions/workflows/ci.yml/badge.svg)](https://github.com/felipesalinasr/show-my-code/actions/workflows/ci.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![macOS, Linux and WSL](https://img.shields.io/badge/macOS_·_Linux_·_WSL-Node_22.20%2B-444)](docs/installation.md)
+[![macOS, Linux and WSL](https://img.shields.io/badge/macOS_·_Linux_·_WSL-Node_20%2B-444)](docs/installation.md)
 
 ## Understand the app you built with AI
 
@@ -17,17 +17,17 @@ See how your code fits together in an interactive map, a 30–60 second video an
 
 ## Install
 
-With Node.js 22.20+ and an agent such as Claude Code, Codex or Cursor, run
+With Node.js 20+ and Bash on macOS, Linux or WSL, run
 
 ```bash
-npx skills add felipesalinasr/show-my-code -g
+npx show-my-code
 ```
 
-Open your project in the agent and say **“Show my code.”** Restart the agent if it was already open.
+Open your project in Claude Code, Codex, Cursor or another compatible agent and say **“Show my code.”** Restart the agent if it was already open.
 
-On first use, your agent asks before installing dependencies and downloading Chromium. Video also needs ffmpeg with libx264. [Installation and updates](docs/installation.md) · [Troubleshooting](docs/troubleshooting.md)
+The installer downloads pinned dependencies and headless Chromium. Video also needs ffmpeg with libx264. [Installation and updates](docs/installation.md) · [Troubleshooting](docs/troubleshooting.md)
 
-**Rendered locally.** Show My Code scripts don’t upload your code or collect telemetry. Your AI agent may send files to its provider. The separate skills installer has its own telemetry. [Privacy details](docs/privacy.md)
+**Rendered locally.** Show My Code scripts don’t upload your code or collect telemetry. Your AI agent may send files to its provider. [Privacy details](docs/privacy.md)
 
 ## Explore the results
 

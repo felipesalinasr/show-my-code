@@ -114,5 +114,19 @@ jobs:
             node "$d/scripts/build.mjs" --check
           done
 
+      - name: Test the packaged npm installer
+        run: |
+          package="$PWD/$(node tools/pack-cli.mjs)"
+          if [ "$RUNNER_OS" = macOS ]; then cache="$HOME/Library/Caches/ms-playwright"; else cache="$HOME/.cache/ms-playwright"; fi
+          export PLAYWRIGHT_BROWSERS_PATH="$cache" HOME="$RUNNER_TEMP/npm-home"
+          mkdir -p "$HOME/.claude"
+          cd "$HOME"
+          npx --yes --package="$package" show-my-code --help
+          npx --yes --package="$package" show-my-code
+          test -L "$HOME/.claude/skills/show-my-code"
+          node "$HOME/.agents/skills/show-my-code/scripts/build.mjs" --check
+          npx --yes --package="$package" show-my-code --dir "$HOME/custom skills"
+          test -f "$HOME/custom skills/show-my-code/SKILL.md"
+
       - name: Test
         run: npm test

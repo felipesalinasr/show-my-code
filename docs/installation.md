@@ -1,4 +1,18 @@
+# Installation
+
 ## Quick start
+
+With Node.js 20+ and Bash, run
+
+```bash
+npx show-my-code
+```
+
+The [npm installer](https://www.npmjs.com/package/show-my-code) installs the skill in `~/.agents/skills`, links Claude Code when available and finishes setup immediately. Restart your agent and say **Show my code** in a project. Video also needs ffmpeg with libx264.
+
+Use `npx show-my-code --dir ~/.cursor/skills` for a specific agent. Run `npx show-my-code --help` to see options without installing the skill.
+
+## Alternative using the skills CLI
 
 ```bash
 npx skills add felipesalinasr/show-my-code -g
@@ -80,5 +94,6 @@ To make this permanent, add a line like this to your `AGENTS.md` or your agent's
 
 The bundled installer stages dependencies and checks Chromium before replacing a working copy. If setup fails, fix the reported problem and rerun the original command. A third-party installer such as `npx skills update` manages its own replacement of the skill files.
 
-- **Update:** run `npx skills update`. It replaces the skill folder, so the next run of the skill sets up the npm packages again (Chromium stays in its cache, so this is quick). With a clone, run `git pull` in it and then `./install.sh` again.
+- **Update with npm** — run `npx show-my-code@latest`, repeating any custom `--dir` option.
+- **Update with the skills CLI** — run `npx skills update`. It replaces the skill folder, so the next run of the skill sets up the npm packages again (Chromium stays in its cache, so this is quick). With a clone, run `git pull` in it and then `./install.sh` again.
 - **Uninstall:** delete the skill folder (for example `~/.agents/skills/show-my-code`) and the `~/.claude/skills/show-my-code` link if there is one. To free the disk space Chromium uses, delete the `chromium_headless_shell-*` folders in Playwright's cache (see [Requirements](installation.md#requirements)) if no other tool needs them. The `.show-my-code/` folders in your projects are yours to keep or delete.
