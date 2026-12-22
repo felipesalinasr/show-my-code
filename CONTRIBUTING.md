@@ -7,6 +7,10 @@ interactive map, an explainer video, map images and a one-page PDF, all on the u
 Bug reports, fixes, docs and design improvements are all welcome. For anything bigger than a small
 fix, please open an issue first so we can agree on the approach.
 
+## Review process
+
+Fork the repository and open a pull request against `main`. @felipesalinasr reviews every change, including dependency updates. New commits require fresh approval. Both macOS and Ubuntu checks must pass.
+
 ## Repository layout
 
 The skill is the [`skills/show-my-code/`](skills/show-my-code) folder, and that folder is all that
@@ -19,7 +23,7 @@ the skill needs at runtime:
   `LICENSE` and `THIRD_PARTY_NOTICES.md`
 - `test/`: every test, plus the fixtures (a fake sample app with fake secrets)
 - `docs/`: design and architecture notes, README media
-- `brand/`: the full logo kit
+- `docs/brand/`: the full logo kit
 - `tools/`: maintainer-only scripts
 - the top-level `install.sh` only forwards to `skills/show-my-code/install.sh`, and the top-level
   `package.json` (development only, no dependencies) holds the `setup` and `test` scripts
@@ -116,7 +120,7 @@ ignores `.env*`, `*.pem` and `*.key` everywhere else and allows them only under 
 ## Design
 
 The map, the video, the images and the one-pager share one design system, described in
-[`docs/DESIGN.md`](docs/DESIGN.md), with tokens in
+[`docs/design.md`](docs/design.md), with tokens in
 [`skills/show-my-code/shared/theme.css`](skills/show-my-code/shared/theme.css). Please read it before
 changing anything visual, keep to its tokens, and add before/after screenshots to UI pull requests.
 [`docs/architecture.md`](docs/architecture.md) explains how the scripts fit together.
@@ -124,9 +128,9 @@ changing anything visual, keep to its tokens, and add before/after screenshots t
 ## Music
 
 Only CC0 (public domain) tracks can be bundled. Prepare a track with
-`node tools/prepare-music.mjs <source-audio> skills/show-my-code/shared/music/<mood>.m4a`
+`node tools/prepare-music.mjs <source-audio> skills/show-my-code/assets/music/<mood>.m4a`
 (70 seconds, -16 LUFS) and add its source and license to
-[`skills/show-my-code/shared/music/CREDITS.md`](skills/show-my-code/shared/music/CREDITS.md).
+[`skills/show-my-code/assets/music/CREDITS.md`](skills/show-my-code/assets/music/CREDITS.md).
 
 ## Pull requests
 

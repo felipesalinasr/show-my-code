@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Dev-only (not shipped with the skill): how the bundled tracks in skills/show-my-code/shared/music/
+// Dev-only (not shipped with the skill): how the bundled tracks in skills/show-my-code/assets/music/
 // were made (reproducible recipe). Run from the repository root:
-//   node tools/prepare-music.mjs <source-audio> skills/show-my-code/shared/music/<mood>.m4a [--seconds 70]
+//   node tools/prepare-music.mjs <source-audio> skills/show-my-code/assets/music/<mood>.m4a [--seconds 70]
 // Two-pass EBU R128 loudness normalization to -16 LUFS / -1.5 dBTP, trimmed to the
 // first N seconds (default 70, as bundled) with a 1.5 s fade-out, AAC 192k, all source metadata stripped.
 // Uses the same ffmpeg lookup as the skill (FFMPEG_PATH, else ffmpeg from the absolute PATH entries).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Show My Code installer. Everything runs on this machine; your code never leaves it.
+# Show My Code installer. Scanning and rendering run locally. Your agent handles code under its own privacy policy.
 #
 # This is the skill's own installer: it sits in the skill folder (skills/show-my-code/ in the
 # repository) and is copied along with the skill. The repository's top-level install.sh only
@@ -48,7 +48,7 @@ die() {
 
 usage() {
   cat <<EOF
-Show My Code installer. Everything runs on this machine; your code never leaves it.
+Show My Code installer. Scanning and rendering run locally. Your agent handles code under its own privacy policy.
 
 Usage:
   ./install.sh                 In a git clone of the repository: copy the skill (its
@@ -240,7 +240,7 @@ COPIED=0
 UPDATED=0
 
 say "Show My Code installer"
-say "Everything runs on this machine; your code never leaves it."
+say "Scanning and rendering run locally. Your agent handles code under its own privacy policy."
 
 # ── requirements ───────────────────────────────────────────────────────────────
 
@@ -312,33 +312,44 @@ fi
 
 # ── where to install ───────────────────────────────────────────────────────────
 
-# Copy the skill from SRC (the skill folder, never the repository around it) into a folder already
-# verified to be missing, empty, or ours. Only top-level entries that the skill ships are replaced;
-# nothing else in the folder is touched.
-copy_skill() {
-  local dest="$1" path name
-  mkdir -p "$dest"
-  # SKILL.md first, so an interrupted copy can still be recognized (and refreshed) on the next run.
-  cp -p "$SRC/SKILL.md" "$dest/SKILL.md"
-  for path in "$SRC"/* "$SRC"/.[!.]* "$SRC"/..?*; do
-    [ -e "$path" ] || [ -L "$path" ] || continue
-    name="${path##*/}"
-    case "$name" in
-      SKILL.md | .git | .github | .gitignore | .gitattributes | .DS_Store | .env | .env.* | .vscode | .idea) continue ;;
-      node_modules | out | .show-my-code | test) continue ;;
-    esac
-    if [ -d "$path" ] || [ -d "$dest/$name" ] || [ -L "$dest/$name" ]; then rm -rf "${dest:?}/$name"; fi
-    cp -pR "$path" "$dest/$name"
+# Build a clean candidate on the same filesystem. Keep the live copy usable
+# through downloads and preflight. In-place setup replaces only node_modules.
+stage_install() {
+  local parent="$1" name
+  WORK="$(mktemp -d "$parent/.smc-install.XXXXXXXX")"
+  trap cleanup_install EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM HUP
+  TARGET="$WORK/candidate"
+  mkdir "$TARGET"
+  for name in SKILL.md LICENSE THIRD_PARTY_NOTICES.md install.sh package.json package-lock.json assets examples references scripts shared templates; do
+    cp -pR "$SRC/$name" "$TARGET/"
   done
-  # Updating a copy made before the skill moved to skills/show-my-code (when the whole repository was
-  # copied): remove the repository-only entries it carried. Only these fixed names, only when this
-  # version doesn't ship them, and only inside a folder already verified to hold this skill.
-  if [ "$UPDATED" = 1 ]; then
-    for name in README.md CONTRIBUTING.md CODE_OF_CONDUCT.md SECURITY.md CHANGELOG.md docs brand; do
-      if [ -e "$SRC/$name" ] || [ -L "$SRC/$name" ]; then continue; fi
-      if [ -e "$dest/$name" ] || [ -L "$dest/$name" ]; then rm -rf "${dest:?}/$name"; fi
+}
+
+cleanup_install() {
+  if { [ -e "$WORK/previous" ] || [ -L "$WORK/previous" ]; } && [ ! -e "$LIVE" ] && [ ! -L "$LIVE" ]; then
+    mv "$WORK/previous" "$LIVE" || { warn "Restore the previous installation from $WORK/previous"; return 1; }
+  fi
+  rm -rf "${WORK:?}"
+}
+
+activate_install() {
+  local candidate="$TARGET" item name
+  if [ "$COPIED" = 0 ]; then
+    candidate="$TARGET/node_modules"
+  elif [ -d "$LIVE" ]; then
+    # Keep user-created top-level entries outside the managed runtime.
+    for item in "$LIVE"/* "$LIVE"/.[!.]* "$LIVE"/..?*; do
+      [ -e "$item" ] || [ -L "$item" ] || continue
+      name="${item##*/}"
+      [ -e "$TARGET/$name" ] || cp -pR "$item" "$TARGET/"
     done
   fi
+  if [ -e "$LIVE" ] || [ -L "$LIVE" ]; then mv "$LIVE" "$WORK/previous"; fi
+  mv "$candidate" "$LIVE"
+  TARGET="$FINAL"
+  if [ "$UPDATED" = 1 ]; then ok "Updated the existing copy"; fi
 }
 
 # Absolute physical path of a folder that may not exist yet (its existing part has symlinks resolved).
@@ -416,15 +427,16 @@ install_copy() {
     mkdir -p "$skills_p"
     info "Created $(tildify "$skills_p")"
   fi
-  copy_skill "$dest"
   COPIED=1
-  TARGET="$dest"
-  if [ "$UPDATED" = 1 ]; then ok "Updated the existing copy (files from this version replace the old ones)"
-  else ok "Copied"; fi
+  FINAL="$dest"
+  LIVE="$dest"
+  stage_install "$skills_p"
 }
 
 in_place() {
-  TARGET="$SRC"
+  FINAL="$SRC"
+  LIVE="$SRC/node_modules"
+  stage_install "$SRC"
   step "Setting up in place: $(tildify "$SRC")"
   if [ -n "${1:-}" ]; then info "$1"; fi
 }
@@ -507,11 +519,11 @@ link_claude() {
   ok "$(tildify "$link") → $(tildify "$TARGET")"
   CLAUDE_LINK="$link"
 }
-if [ "$LINK_CLAUDE" = 1 ]; then link_claude; fi
+
 
 # ── setup ──────────────────────────────────────────────────────────────────────
 
-step "Installing npm packages in $(tildify "$TARGET")"
+step "Preparing npm packages for $(tildify "$FINAL")"
 info "npm ci --ignore-scripts: the exact versions pinned in package-lock.json (playwright, gsap, playwright-core)."
 info "Install scripts are disabled, so no package code runs during install."
 if ! (cd "$TARGET" && NPM_CONFIG_UPDATE_NOTIFIER=false npm ci --ignore-scripts --no-audit --no-fund --loglevel=error); then
@@ -559,7 +571,8 @@ if PROBE_OUT="$(cd "$TARGET" && node --input-type=module -e "$PROBE_JS" "$TARGET
 else
   printf '  ✗ headless Chromium did not start\n'
   printf '%s\n' "$PROBE_OUT" | grep -v '^KIND=' | sed 's/^/      /'
-  rerun="bash $(qpath "$TARGET/install.sh") --here"
+  rerun="bash $(qpath "$SRC/install.sh") --here"
+  if [ "$COPIED" = 1 ]; then rerun="bash $(qpath "$SRC/install.sh") --dir $(qpath "$(dirname "$FINAL")")"; fi
   case "$PROBE_OUT" in
     *KIND=sandbox*)
       # The skill's launcher already explained the trade-off above; add the install-specific command.
@@ -576,7 +589,7 @@ else
     *KIND=missing-libs* | *"missing dependencies"* | *"shared libraries"*)
       die "Chromium needs system libraries that aren't installed." \
         "Install them yourself (this script never uses sudo):" \
-        "  cd $(qpath "$TARGET") && sudo \"$(command -v node)\" node_modules/playwright/cli.js install-deps chromium" \
+        "  cd $(qpath "$SRC") && npm ci --ignore-scripts && npx --no-install playwright install-deps chromium" \
         "Then re-run: $rerun" ;;
     *KIND=missing-browser* | *"Executable doesn't exist"*)
       die "Playwright's Chromium is missing although the download step finished." \
@@ -593,8 +606,11 @@ if CHECK_OUT="$(cd "$TARGET" && node scripts/build.mjs --check 2>&1)"; then CHEC
 printf '%s\n' "$CHECK_OUT" | sed 's/^/  /'
 if [ "$CHECK_RC" -ne 0 ] && [ "$FFMPEG_OK" = 1 ]; then
   die "The preflight check failed (see above)." \
-    "Fix what it lists, then re-run: bash $(qpath "$TARGET/install.sh") --here"
+    "Fix what it lists, then re-run: bash $(qpath "$SRC/install.sh") --here"
 fi
+
+activate_install
+if [ "$LINK_CLAUDE" = 1 ]; then link_claude; fi
 
 # ── summary ────────────────────────────────────────────────────────────────────
 
@@ -635,7 +651,7 @@ elif [ -n "$REPO_ROOT" ]; then
   say "Update:    download the new version of the repository, then run its ./install.sh"
 else
   say "Update:    update it the way you installed it (for example: npx skills update), then run"
-  say "           bash $(qpath "$TARGET/install.sh") --here   (updates replace the folder and its packages)"
+  say "           bash $(qpath "$SRC/install.sh") --here   (updates replace the folder and its packages)"
 fi
 say "Uninstall: delete $(tildify "$TARGET")${CLAUDE_LINK:+ and the link $(tildify "$CLAUDE_LINK")}."
 say "           Playwright's browser cache ($(tildify "$(playwright_cache)")) can go too if nothing else uses it."

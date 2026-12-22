@@ -32,7 +32,7 @@ Everything goes in `<repo>/.show-my-code/`:
 - **C. Live screen recording.** The simplest option, but it drops frames and looks lower quality.
 
 ## Where things live
-The skill is the [`skills/show-my-code/`](../skills/show-my-code) folder. Installers (`npx skills add`, `gh skill install`, `install.sh`) copy only that folder, so it holds only what runs on a user's machine: `SKILL.md`, `install.sh`, the pinned `package.json` and `package-lock.json`, `scripts/`, `shared/`, `templates/`, `references/`, `examples/`, `assets/brand/` and copies of `LICENSE` and `THIRD_PARTY_NOTICES.md`. The rest of the repository is for development: `test/` (tests and fixtures), `docs/`, `brand/` (the full logo kit), `tools/` (maintainer scripts) and `.github/`. The top-level `install.sh` forwards to the skill's own.
+The skill is the [`skills/show-my-code/`](../skills/show-my-code) folder. Installers (`npx skills add`, `gh skill install`, `install.sh`) copy only that folder, so it holds only what runs on a user's machine: `SKILL.md`, `install.sh`, the pinned `package.json` and `package-lock.json`, `scripts/`, `shared/`, `templates/`, `references/`, `examples/`, `assets/brand/` and copies of `LICENSE` and `THIRD_PARTY_NOTICES.md`. The rest of the repository is for development: `test/` (tests and fixtures), `docs/`, `docs/brand/` (the full logo kit), `tools/` (maintainer scripts) and `.github/`. The top-level `install.sh` forwards to the skill's own.
 
 ## How it works
 Paths in this list are relative to the skill folder.
@@ -48,7 +48,7 @@ Paths in this list are relative to the skill folder.
 9. `shared/ui.css` and `shared/ui.js` are the component kit (app frame, sidebar, details panel, ⌘K, flow bar, report rows). The map page, the video and the one-pager all render through it, so they can't drift apart.
 10. `scripts/lib/music.mjs` mixes in a bundled CC0 soundtrack (or the user's own file). The video stream is copied untouched. When a track has a known beat drop, the music is shifted so the drop lands as the map appears.
 
-The visual design is specified in [`DESIGN.md`](DESIGN.md).
+The visual design is specified in [`design.md`](design.md).
 
 ## Safety
 - Read-only on the user's repo, writing only to `.show-my-code/`. Outputs are not written through symlinks.

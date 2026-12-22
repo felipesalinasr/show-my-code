@@ -46,5 +46,5 @@ stripped. The recipe is `tools/prepare-music.mjs` in the
 the installed skill and needs ffmpeg). From the repository root:
 
 ```bash
-node tools/prepare-music.mjs <original.mp3> skills/show-my-code/shared/music/<mood>.m4a --seconds 70
+node tools/prepare-music.mjs <original.mp3> skills/show-my-code/assets/music/<mood>.m4a --seconds 70
 ```

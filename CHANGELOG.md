@@ -30,7 +30,7 @@ First public release.
     `video.jpg` poster
   - `report.pdf`, a one-page report
   - `map.png`, `map-light.png` and `map.svg`
-- One design system shared by the map, video, images and report (`docs/DESIGN.md` in the
+- One design system shared by the map, video, images and report (`docs/design.md` in the
   repository), with Inter and JetBrains Mono bundled so nothing loads from the web.
 - `install.sh`: from a git clone, installs the skill folder into `~/.agents/skills/show-my-code`
   (read by most agents) and links it for Claude Code, or sets up in place with `--here` (after

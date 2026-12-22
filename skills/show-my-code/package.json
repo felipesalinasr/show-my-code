@@ -2,7 +2,7 @@
   "name": "show-my-code",
   "version": "0.1.0",
   "private": true,
-  "description": "Agent Skill for any AI agent (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and more): turns any codebase into an interactive map, a 30-60s explainer video, map images and a one-page PDF. Runs 100% locally; your code never leaves your machine.",
+  "description": "Agent Skill for any AI agent (Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and more): turns any codebase into an interactive map, a 30-60s explainer video, map images and a one-page PDF. Runs locally for scanning and rendering. Your agent handles code under its own privacy policy.",
   "keywords": [
     "agent-skill",
     "agent-skills",

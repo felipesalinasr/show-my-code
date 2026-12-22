@@ -14,14 +14,14 @@ relative to the skill folder: `skills/show-my-code/` in the repository
 
 ### Inter (font)
 
-- File: `shared/fonts/Inter.woff2`
-- License: SIL Open Font License 1.1. Full text: `shared/fonts/OFL-Inter.txt`
+- File: `assets/fonts/Inter.woff2`
+- License: SIL Open Font License 1.1. Full text: `assets/fonts/OFL-Inter.txt`
 - Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 ### JetBrains Mono (font)
 
-- File: `shared/fonts/JetBrainsMono.woff2`
-- License: SIL Open Font License 1.1. Full text: `shared/fonts/OFL-JetBrainsMono.txt`
+- File: `assets/fonts/JetBrainsMono.woff2`
+- License: SIL Open Font License 1.1. Full text: `assets/fonts/OFL-JetBrainsMono.txt`
 - Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 Both fonts are embedded in the pages and images the skill generates, which the OFL allows. They
@@ -29,18 +29,18 @@ may not be sold on their own.
 
 ### Background music
 
-- Files: `shared/music/*.m4a` (8 tracks)
+- Files: `assets/music/*.m4a` (8 tracks)
 - License: CC0 1.0 Universal Public Domain Dedication (https://creativecommons.org/publicdomain/zero/1.0/)
 - Sources: FreePD.com (Kevin MacLeod's public-domain library, with tracks by Kevin MacLeod, Bryan
   Teoh and others) and HoliznaCC0. Track-by-track titles, composers and sources are in
-  `shared/music/CREDITS.md`.
+  `assets/music/CREDITS.md`.
 
 CC0 needs no attribution, so videos made with Show My Code can be shared anywhere. Credit is
 given anyway.
 
 ### Show My Code logos
 
-- Files: `assets/brand/**` in the skill, and the full logo kit in `brand/**` at the top of the
+- Files: `assets/brand/**` in the skill, and the full logo kit in `docs/brand/**` at the top of the
   repository
 - These are the project's trademarks and are **not** covered by the MIT License. You may use them
   to refer to Show My Code (for example, in an article, a list of tools, or a link to this

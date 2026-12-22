@@ -17,6 +17,6 @@
 - [ ] `skills/show-my-code/` still holds only runtime files (tests, docs, tools and CI stay outside it).
 - [ ] Outputs are still written only inside `<repo>/.show-my-code/`.
 - [ ] Any secret-looking value in tests or fixtures is obviously fake (see CONTRIBUTING.md).
-- [ ] Visual changes follow `docs/DESIGN.md`.
+- [ ] Visual changes follow `docs/design.md`.
 - [ ] Docs updated where behavior changed (`README.md`, `skills/show-my-code/SKILL.md`, `CHANGELOG.md` under "Unreleased").
 - [ ] `SKILL.md` wording still works for any agent, not just one.

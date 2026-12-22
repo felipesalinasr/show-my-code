@@ -66,7 +66,7 @@ test('every brand file the scripts read ships in assets/brand and matches the br
   const shipped = walk(path.join(SKILL, 'assets', 'brand')).map((f) => path.relative(path.join(SKILL, 'assets', 'brand'), f).split(path.sep).join('/'));
   assert.deepEqual(shipped.filter((f) => f !== '.DS_Store').sort(), [...used].sort(), 'assets/brand holds exactly the files the scripts read');
   for (const f of used) {
-    assert.ok(fs.readFileSync(path.join(SKILL, 'assets', 'brand', f)).equals(fs.readFileSync(path.join(ROOT, 'brand', f))), `${f} matches brand/${f}`);
+    assert.ok(fs.readFileSync(path.join(SKILL, 'assets', 'brand', f)).equals(fs.readFileSync(path.join(ROOT, 'docs', 'brand', f))), `${f} matches docs/brand/${f}`);
   }
 });
 
@@ -155,9 +155,8 @@ test('install.sh from a clone at ~/.claude/skills/show-my-code says so and leave
     fs.mkdirSync(cloneSkill, { recursive: true });
     fs.writeFileSync(path.join(clone, '.git', 'HEAD'), 'ref: refs/heads/main\n');
     fs.copyFileSync(path.join(ROOT, 'install.sh'), path.join(clone, 'install.sh'));
-    for (const f of ['SKILL.md', 'install.sh', 'package.json', 'package-lock.json']) fs.copyFileSync(path.join(SKILL, f), path.join(cloneSkill, f));
-    // A stand-in npm: answers `npm -v` and fails `npm ci`, so the run stops after the Claude Code link step
-    // without downloading anything.
+    fs.cpSync(SKILL, cloneSkill, { recursive: true, filter: f => path.basename(f) !== 'node_modules' });
+    // Fail before activation. Neither a partial install nor a Claude link should appear.
     const bin = path.join(home, 'bin');
     fs.mkdirSync(bin);
     fs.writeFileSync(path.join(bin, 'npm'), '#!/bin/sh\nif [ "$1" = -v ]; then echo 10.0.0; exit 0; fi\nexit 1\n', { mode: 0o755 });
@@ -169,13 +168,12 @@ test('install.sh from a clone at ~/.claude/skills/show-my-code says so and leave
     const r = spawnSync('bash', [path.join(clone, 'install.sh')], { cwd: clone, encoding: 'utf8', env, timeout: 60_000 });
     assert.equal(r.status, 1, r.stdout + r.stderr); // the stand-in `npm ci` fails
     assert.match(r.stderr, /npm ci failed/);
-    assert.match(r.stdout, /~\/\.claude\/skills\/show-my-code is this clone of the repository\. Its skill is in skills\/show-my-code, so Claude Code can't load it from there\./);
-    assert.match(r.stdout, /Move the clone elsewhere \(for example ~\/src\/show-my-code\), then run \.\/install\.sh from it to link Claude Code to ~\/\.agents\/skills\/show-my-code\./);
+    assert.match(r.stdout, /This clone sits in an agent's skills folder/);
     assert.doesNotMatch(r.stdout, /isn't Show My Code/);
 
     assert.ok(!fs.lstatSync(clone).isSymbolicLink(), 'the clone is not replaced by a link');
     assert.deepEqual(snapshot(), before, 'the clone is untouched');
-    assert.ok(fs.existsSync(path.join(home, '.agents', 'skills', 'show-my-code', 'SKILL.md')), 'the skill is copied to ~/.agents/skills');
+    assert.deepEqual(fs.readdirSync(path.join(home, '.agents', 'skills')), [], 'no partial skill or staging directory');
   } finally {
     fs.rmSync(home, { recursive: true, force: true });
   }

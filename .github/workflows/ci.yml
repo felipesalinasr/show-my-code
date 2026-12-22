@@ -32,9 +32,11 @@ jobs:
     env:
       SMC_NO_SANDBOX: ${{ matrix.no_sandbox }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
           node-version: 22
           cache: npm
@@ -92,6 +94,25 @@ jobs:
           if find "$d" -path "$d/node_modules" -prune -o \( -name '.env*' -o -name '*.pem' -o -name '*.key' -o -name '*.png' \) -print | grep .; then
             echo "installed copy contains secret-looking files or brand PNGs"; exit 1
           fi
+
+      - name: Failed updates preserve the working installation
+        run: |
+          d="$RUNNER_TEMP/home/.agents/skills/show-my-code"
+          echo '# local marker' >> "$d/SKILL.md"
+          for mode in copy here; do
+            if [ "$mode" = copy ]; then
+              args=(install.sh --dir "$RUNNER_TEMP/home/.agents/skills")
+            else
+              args=("$d/install.sh" --here)
+            fi
+            if npm_config_cache="$RUNNER_TEMP/empty-cache" npm_config_offline=true bash "${args[@]}" > "$RUNNER_TEMP/update.log" 2>&1; then
+              echo "Unexpected offline install success"; exit 1
+            fi
+            grep -F 'npm ci failed' "$RUNNER_TEMP/update.log"
+            grep -F '# local marker' "$d/SKILL.md"
+            test -d "$d/node_modules/playwright"
+            node "$d/scripts/build.mjs" --check
+          done
 
       - name: Test
         run: npm test

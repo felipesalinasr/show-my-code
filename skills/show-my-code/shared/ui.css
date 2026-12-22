@@ -1,5 +1,5 @@
 /*
- * Show My Code — shared UI kit styles (spec: docs/DESIGN.md in the repository). The single source of truth for every
+ * Show My Code — shared UI kit styles (spec: docs/design.md in the repository). The single source of truth for every
  * app component; markup comes from shared/ui.js. Needs shared/theme.css (tokens) loaded first.
  *
  *   <body class="smc-ui">             base type (Inter 13px, ink) for the app and its overlays

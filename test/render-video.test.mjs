@@ -135,7 +135,7 @@ test('buildVideoHtml inlines everything and escapes codemap text', () => {
   assert.match(html, /@font-face\{font-family:"JetBrains Mono";src:url\(data:font\/woff2;base64,/, 'JetBrains Mono is bundled');
 });
 
-// docs/DESIGN.md: bundled Inter/JetBrains Mono, no gradient text, no uppercase tracked
+// docs/design.md: bundled Inter/JetBrains Mono, no gradient text, no uppercase tracked
 // labels, glow only on flow pulses and the active node ring, one accent.
 test('follows the design system (fonts, no gradient text, glow only where allowed)', { timeout: 60_000 }, async () => {
   const out = await withVideoPage({ codemap: clone(SAMPLE), width: 640, height: 360 }, async (page, info) => {

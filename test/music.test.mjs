@@ -19,10 +19,10 @@ async function probe(file) {
 }
 
 test('bundled tracks exist, are AAC, long enough for a 60s video + sync offset, and are credited', async () => {
-  const credits = fs.readFileSync(path.join(SKILL, 'shared', 'music', 'CREDITS.md'), 'utf8');
+  const credits = fs.readFileSync(path.join(SKILL, 'assets', 'music', 'CREDITS.md'), 'utf8');
   assert.ok(Object.keys(TRACKS).includes(DEFAULT_MUSIC));
   for (const [id, t] of Object.entries(TRACKS)) {
-    const file = path.join(SKILL, 'shared', 'music', t.file);
+    const file = path.join(SKILL, 'assets', 'music', t.file);
     assert.ok(fs.existsSync(file), `${id}: ${t.file} missing`);
     const p = await probe(file);
     assert.equal(p.streams.length, 1, `${id}: exactly one stream`);
@@ -53,7 +53,7 @@ test('resolveMusic: moods, off switches, and safe handling of user paths', () =>
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'smc-music-'));
   fs.mkdirSync(path.join(tmp, 'dir.mp3'));
   assert.throws(() => resolveMusic('dir.mp3', { cwd: tmp }), /not a file/);
-  fs.copyFileSync(path.join(SKILL, 'shared', 'music', TRACKS.calm.file), path.join(tmp, 'my song.m4a'));
+  fs.copyFileSync(path.join(SKILL, 'assets', 'music', TRACKS.calm.file), path.join(tmp, 'my song.m4a'));
   const custom = resolveMusic('my song.m4a', { cwd: tmp });
   assert.equal(custom.bundled, false);
   assert.equal(custom.title, 'my song');
@@ -95,7 +95,7 @@ test('addMusic muxes AAC audio in place and keeps the video stream untouched', a
   assert.deepEqual(fs.readdirSync(tmp).sort(), ['video.mp4'], 'no temp files left behind');
 
   // A custom (non-bundled) file is loudness-normalized and also works.
-  await addMusic({ videoFile: video, music: resolveMusic(path.join(SKILL, 'shared', 'music', TRACKS.calm.file)), duration: 4 });
+  await addMusic({ videoFile: video, music: resolveMusic(path.join(SKILL, 'assets', 'music', TRACKS.calm.file)), duration: 4 });
   assert.equal((await probe(video)).streams.filter((s) => s.codec_type === 'audio').length, 1);
   await assert.rejects(addMusic({ videoFile: path.join(tmp, 'x.mov'), music: resolveMusic('calm'), duration: 4 }), /\.mp4/);
   fs.rmSync(tmp, { recursive: true, force: true });

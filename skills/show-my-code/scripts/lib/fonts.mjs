@@ -1,10 +1,10 @@
-// Bundled fonts (SIL OFL 1.1, see shared/fonts/OFL-*.txt), inlined as data: URIs so
+// Bundled fonts (SIL OFL 1.1, see assets/fonts/OFL-*.txt), inlined as data: URIs so
 // generated pages and video frames look identical on every machine with zero network.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const FONT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'shared', 'fonts');
+const FONT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'fonts');
 let cached = null;
 
 /** @font-face CSS for "Inter" (variable: wght 100–900, opsz 14–32) and "JetBrains Mono". */

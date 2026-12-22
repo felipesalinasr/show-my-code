@@ -4,7 +4,7 @@ name: Show My Code
 description: "A Linear-inspired product UI for exploring a codebase. Near-black 'inverted L' chrome (sidebar + header, #08090a) frames one inset content panel (#0d0e10, 12px radius, 1px hairline). Hierarchy comes from a 4-step surface ladder and 1px hairlines, never glows or gradients. One scarce accent, Show My Code brand blue (#0050f0), only for the primary button, focus ring, selection and the active flow. Layer colors are Linear-style label colors, used only as small dots, icon glyphs and flow pulses. Type is Inter (Display optical size for headings) at 13px app density, JetBrains Mono for paths. Everything is bundled, with no network."
 inspiration:
   - "Linear app: inverted-L layout, board columns, issue properties sidebar, ⌘K command menu, Display options popover, tooltips with kbd hints, floating action bar"
-  - "VoltAgent awesome-design-md: design-md/linear.app/DESIGN.md (surface ladder, hairlines, radii, type scale)"
+  - "VoltAgent awesome-design-md: design-md/linear.app/design.md (surface ladder, hairlines, radii, type scale)"
 
 colors:
   chrome: "#08090a"            # sidebar + header (the inverted L)
@@ -31,7 +31,7 @@ colors:
   layer-palette: ["#9B8AFB", "#26B5CE", "#F2C94C", "#F2994A", "#4CB782"]
 
 typography:
-  family: "Inter (variable, wght 100–900, opsz 14–32), bundled in shared/fonts; font-feature-settings 'cv01','ss03'"
+  family: "Inter (variable, wght 100–900, opsz 14–32), bundled in assets/fonts; font-feature-settings 'cv01','ss03'"
   mono: "JetBrains Mono 400, bundled"
   title:      { size: 15px, weight: 600, tracking: -0.2px }    # view header title, panel title
   heading:    { size: 20px, weight: 600, tracking: -0.4px }    # dialog / overview headline (opsz 32 = Inter Display)

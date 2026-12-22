@@ -1,7 +1,7 @@
 // Show My Code: background music for the explainer.
 //
 // Bundled tracks are all CC0 1.0 (public domain): product-demo tracks from FreePD.com and
-// lo-fi tracks by HoliznaCC0. See shared/music/CREDITS.md. They are pre-normalized to
+// lo-fi tracks by HoliznaCC0. See assets/music/CREDITS.md. They are pre-normalized to
 // -16 LUFS and trimmed to 70s by tools/prepare-music.mjs (in the repository, not shipped with the skill).
 //
 //   resolveMusic('demo' | 'launch' | 'keynote' | 'tech' | 'upbeat' | 'bright' | 'chill' | 'calm' | 'none' | '<audio file>')
@@ -15,9 +15,9 @@ import { FFMPEG, ffmpegSpawnOptions } from './ffmpeg.mjs';
 import { withTempOutput } from './safe-write.mjs';
 
 const run = promisify(execFile);
-const MUSIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'shared', 'music');
+const MUSIC_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'assets', 'music');
 
-// Titles, artists, collections and source links for every track are in shared/music/CREDITS.md;
+// Titles, artists, collections and source links for every track are in assets/music/CREDITS.md;
 // the feel of each mood is described in the repository README.
 export const TRACKS = Object.freeze({
   // Product-demo tracks: CC0 1.0 via FreePD.com (Kevin MacLeod's public domain library).
