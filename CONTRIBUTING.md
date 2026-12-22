@@ -144,3 +144,7 @@ Security problems go through private reporting, not issues: see [`SECURITY.md`](
 Everyone taking part is expected to follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+
+## npm installer
+
+The executable lives in `npm/cli.mjs`. Run `node tools/pack-cli.mjs` from the checkout to create a tarball under `out/`. The packer uses the skill version and tracked skill files from the working tree. It checks that the archive includes every runtime file and no extra files. CI installs the tarball into a temporary home on both supported platforms. Publishing is a separate maintainer action.

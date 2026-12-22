@@ -199,6 +199,7 @@ set_mode() {
 while [ $# -gt 0 ]; do
   case "$1" in
     -h | --help) usage; exit 0 ;;
+    --global) set_mode global ;;
     --here) set_mode here ;;
     --dir)
       case "${2:-}" in '' | -*) usage_error "--dir needs a skills folder, for example: ./install.sh --dir ~/.cursor/skills" ;; esac
@@ -442,6 +443,9 @@ in_place() {
 }
 
 case "${MODE:-auto}" in
+  global)
+    install_copy "$HOME/.agents/skills"
+    LINK_CLAUDE=1 ;;
   here)
     in_place ;;
   dir)
@@ -639,7 +643,11 @@ say ""
 if [ "$COPIED" = 1 ]; then
   again="./install.sh"
   if [ "$MODE" = dir ]; then again="./install.sh --dir $(qpath "$(dirname "$TARGET")")"; fi
-  if [ -n "$CLONE_ROOT" ]; then
+  if [ "$MODE" = global ]; then
+    say "Update:    npx show-my-code@latest"
+  elif [ "${SMC_NPX_INSTALL:-}" = 1 ]; then
+    say "Update:    npx show-my-code@latest --dir $(qpath "$(dirname "$TARGET")")"
+  elif [ -n "$CLONE_ROOT" ]; then
     say "Update:    cd $(qpath "$CLONE_ROOT") && git pull && $again"
   else
     from="${REPO_ROOT:-$SRC}"
